@@ -36,7 +36,7 @@ def call_bridge(tweets, retries=4):
         try:
             r = subprocess.run(
                 ["hermes", "-z", prompt,
-                 "--provider", "claude-api-proxy-f2", "-m", "claude-opus-4-8"],
+                 "--provider", "claude-api-proxy-f2", "-m", "opus"],  # opus slot (t_a9e47c44)
                 capture_output=True, text=True, timeout=240)
             text = r.stdout
             s, e = text.find("{"), text.rfind("}")

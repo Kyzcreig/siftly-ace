@@ -9,7 +9,7 @@ bullets — the 7th recurrence of the "model ignores a prose scoring/format rule
 Structural fix, same doctrine as the deterministic renderer/selector: take the flaky
 synthesis OUT of the cron model. This script:
   1. reads the deterministic aggregate (overview_digest.py output),
-  2. asks the Opus bridge (hermes -z --provider claude-api-proxy-f2) to write the prose,
+  2. asks the Sol slot on the Studio cpa (hermes -z --provider cpa -m sol) to write the prose,
   3. LINTS the result deterministically (roll-call spine, verbatim fragment paste,
      thin/truncated bullets, length, header, ref validity),
   4. retries with the lint errors fed back (up to --attempts),
