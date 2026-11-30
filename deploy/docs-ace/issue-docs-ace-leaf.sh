@@ -62,8 +62,10 @@ cp="$(openssl x509 -in "$cacrt" -pubkey -noout 2>/dev/null)"
 
 # SAN: wildcard for per-doc subdomains + the apex portal name.
 printf 'subjectAltName=DNS:*.docs.ace,DNS:docs.ace\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n' > "$ext"
-openssl req -new -newkey rsa:2048 -nodes \
-  -keyout "$CERTS_DIR/docs.key.new" -subj "/CN=*.docs.ace" -out "$csr" 2>/dev/null
+# ECDSA P-256 leaf key (no RSA leaves). ecparam works on OpenSSL 3 and the macOS system LibreSSL;
+# umask 077 above keeps the key file 0600.
+openssl ecparam -name prime256v1 -genkey -noout -out "$CERTS_DIR/docs.key.new" 2>/dev/null
+openssl req -new -key "$CERTS_DIR/docs.key.new" -subj "/CN=*.docs.ace" -out "$csr" 2>/dev/null
 openssl x509 -req -in "$csr" -CA "$cacrt" -CAkey "$cakey" -CAcreateserial \
   -days "$LEAF_DAYS" -extfile "$ext" -out "$CERTS_DIR/docs.crt.new" 2>/dev/null
 openssl verify -CAfile "$cacrt" "$CERTS_DIR/docs.crt.new" >/dev/null 2>&1 \
