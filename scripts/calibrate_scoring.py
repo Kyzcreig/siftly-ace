@@ -194,7 +194,7 @@ def inject_pf(items):
     return items
 
 
-def model_label_sample(items, n, bridge_provider="claude-bridge-f2", model="opus"):  # opus slot (t_a9e47c44)
+def model_label_sample(items, n, bridge_provider="claude-alr", model="opus"):  # pooled lane, not one seat (t_53995984)
     """Re-label a sample with a REAL model pass (production-quality labels) to check
     whether the 0-30 positives cluster is genuine vs a heuristic-labeling artifact.
     Returns the sample with model labels merged. Batched to keep the prompt bounded."""
