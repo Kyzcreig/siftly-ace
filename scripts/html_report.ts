@@ -370,28 +370,33 @@ async function renderItem(item: Item): Promise<string> {
   )
 }
 
-const FONT = `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,900;1,9..144,300;1,9..144,400&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">`
+// Neon Noir (hermes-home t_2e94115c): no webfont. docs.ace serves strict briefs under a CSP that
+// blocks Google Fonts anyway; the page paints in the Neon --sans stack (Geist when installed).
+// STYLE below is byte-for-byte the docs.ace re-skin catalogue replacement for this file's former
+// Luxe Noir STYLE (hermes-home var/docs-portal/reskin/replacements/brief-report.css), so a new
+// brief and a re-skinned archived one carry the same block. The test pins its sha256.
+const FONT = ``
 
 const STYLE = `
-:root{--bg:#0c0c0e;--bg2:#141417;--fg:#ece8e1;--dim:#8a857c;--line:#26262b;--gold:#c9a25e;--goldsoft:rgba(201,162,94,.14)}
+:root{--bg:#0c070d;--bg2:#150e15;--fg:#f3eaf1;--dim:#907e90;--line:#322732;--gold:#22e4ff;--goldsoft:rgba(34,228,255,.14)}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--fg);font-family:"Inter Tight",system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.6;background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(201,162,94,.07),transparent 60%)}
+body{background:var(--bg);color:var(--fg);font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.6;background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(34,228,255,.07),transparent 60%)}
 .wrap{max-width:720px;margin:0 auto;padding:54px 30px 100px}
 a,a:visited{color:var(--gold);text-decoration:none}
 /* header */
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:46px}
 .brand{display:flex;align-items:center;gap:11px}
 .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px var(--gold)}
-.brand .nm{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:16px;letter-spacing:.02em}
+.brand .nm{font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:600;font-size:16px;letter-spacing:.02em}
 .top .dt{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
 .hero{margin-bottom:38px}
 .hero .eyebrow{font-size:11px;letter-spacing:.4em;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
-.hero h1{font-family:"Fraunces",Georgia,serif;font-weight:300;font-size:54px;line-height:1.02;letter-spacing:-.02em}
+.hero h1{font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:300;font-size:54px;line-height:1.02;letter-spacing:-.02em}
 .hero h1 em{font-style:italic;font-weight:400;color:var(--gold)}
 /* overview */
 .overview{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:24px 0;margin-bottom:46px}
-.overview h2{font-family:"Fraunces",Georgia,serif;font-style:italic;font-weight:400;font-size:15px;color:var(--gold);margin:0 0 12px;border:0;padding:0;letter-spacing:0;text-transform:none}
-.overview p{font-size:17px;color:#d6d1c8;margin:0 0 11px;line-height:1.65}
+.overview h2{font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-style:italic;font-weight:400;font-size:15px;color:var(--gold);margin:0 0 12px;border:0;padding:0;letter-spacing:0;text-transform:none}
+.overview p{font-size:17px;color:#f3eaf1;margin:0 0 11px;line-height:1.65}
 .overview a{color:var(--gold);border-bottom:1px solid var(--goldsoft)}
 .overview ul{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
 .overview li{font-size:14.5px;color:var(--dim);padding-left:18px;position:relative;line-height:1.5}
@@ -413,18 +418,18 @@ a,a:visited{color:var(--gold);text-decoration:none}
 .tw-head{display:flex;align-items:center;gap:11px;margin-bottom:13px}
 .avatar{width:42px;height:42px;border-radius:50%;flex:0 0 auto;background:var(--bg2)}
 .who{display:flex;flex-direction:column;min-width:0;line-height:1.3}
-.name{font-family:"Inter Tight",sans-serif;font-weight:600;font-size:15px;color:var(--fg)}
+.name{font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:600;font-size:15px;color:var(--fg)}
 .verified{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--gold);position:relative;vertical-align:middle;margin-left:1px;flex:0 0 auto}
 .verified::after{content:"";position:absolute;left:4.5px;top:2.5px;width:3px;height:6px;border:solid var(--bg);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 .handle{color:var(--dim);font-size:13px}
 .bird{margin-left:auto;color:var(--gold);font-size:17px;flex:0 0 auto}
-.tw-text{font-size:16.5px;color:#d6d1c8;line-height:1.6;white-space:normal;word-wrap:break-word}
+.tw-text{font-size:16.5px;color:#f3eaf1;line-height:1.6;white-space:normal;word-wrap:break-word}
 .tw-text a{color:var(--gold);border-bottom:1px solid var(--goldsoft)}
 .media-wrap{position:relative;margin:14px 0 2px;border-radius:10px;overflow:hidden;border:1px solid var(--line);max-height:300px}
 .media-wrap.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-height:320px}
 .media{width:100%;height:300px;object-fit:cover;object-position:top;display:block}
 .media-wrap.grid .media{height:165px}
-.media.video{height:auto;max-height:300px;object-fit:contain;background:#000}
+.media.video{height:auto;max-height:300px;object-fit:contain;background:#0c070d}
 .tw-foot{display:flex;align-items:center;gap:16px;margin-top:14px;padding-top:13px;border-top:1px solid var(--line);color:var(--dim);font-size:12.5px;flex-wrap:wrap}
 .tw-foot .eng{color:var(--dim)}
 .media-link{display:block}
@@ -436,24 +441,24 @@ a,a:visited{color:var(--gold);text-decoration:none}
 .quoted{margin:14px 0 2px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.012)}
 .quoted .media-wrap{margin-top:11px}
 .q-head{display:flex;align-items:baseline;gap:7px;margin-bottom:7px}
-.q-name{font-family:"Inter Tight",sans-serif;font-weight:600;font-size:13.5px;color:var(--fg)}
+.q-name{font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:600;font-size:13.5px;color:var(--fg)}
 .q-handle{font-size:12px;color:var(--dim)}
-.q-text{font-size:15px;color:#c8c3ba;line-height:1.55;word-wrap:break-word}
+.q-text{font-size:15px;color:#b5a5b5;line-height:1.55;word-wrap:break-word}
 .q-text a{color:var(--gold);border-bottom:1px solid var(--goldsoft)}
 .q-link{display:inline-block;margin-top:11px;color:var(--gold);font-size:11.5px;text-transform:uppercase;letter-spacing:.1em}
 .q-link:hover{letter-spacing:.15em}
 /* link card — Noir story */
-.ln-title{font-family:"Fraunces",Georgia,serif;font-weight:400;font-size:25px;line-height:1.18;margin:0 0 10px;letter-spacing:-.01em}
+.ln-title{font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:400;font-size:25px;line-height:1.18;margin:0 0 10px;letter-spacing:-.01em}
 .ln-title a{color:var(--fg)}.ln-title a:hover{color:var(--gold)}
-.ln-sum{font-size:16px;color:#bdb8af;line-height:1.62;margin:0 0 10px}
+.ln-sum{font-size:16px;color:#b5a5b5;line-height:1.62;margin:0 0 10px}
 .ln-meta{color:var(--dim);font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;letter-spacing:.02em}
 .ln-meta .src{color:var(--gold);text-transform:uppercase;font-size:10px;letter-spacing:.15em}
 /* video ideas — compact actionable cards sourced from the selected X pool */
 .ideas{display:grid;grid-template-columns:1fr;gap:14px;margin:0 0 42px}
 .idea{padding:18px 20px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
-.idea h3{font-family:"Fraunces",Georgia,serif;font-weight:400;font-size:20px;line-height:1.25;margin:0 0 7px}
+.idea h3{font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:400;font-size:20px;line-height:1.25;margin:0 0 7px}
 .idea h3 a{color:var(--fg)}.idea h3 a:hover{color:var(--gold)}
-.idea p{font-size:14.5px;color:#bdb8af;line-height:1.55;margin:0}
+.idea p{font-size:14.5px;color:#b5a5b5;line-height:1.55;margin:0}
 .idea-src{display:inline-block;margin-top:10px;font-size:10.5px;text-transform:uppercase;letter-spacing:.13em;color:var(--gold)}
 .tr-tag{display:block;margin-top:6px;font-size:11px;color:var(--dim);font-style:italic;opacity:.85}
 .tr-tag a{color:var(--dim);text-decoration:underline;text-underline-offset:2px}
@@ -543,4 +548,4 @@ if (_isMain) {
 }
 
 // Exported for unit tests (pure, side-effect-free render helpers).
-export { quotedCard, primaryLink, renderTweetText, renderCanonicalTweetText, tweetCard, linkCard, videoIdeasHtml, deltaLabel, deltaSummaryHtml }
+export { FONT, STYLE, quotedCard, primaryLink, renderTweetText, renderCanonicalTweetText, tweetCard, linkCard, videoIdeasHtml, deltaLabel, deltaSummaryHtml }
