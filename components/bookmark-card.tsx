@@ -438,6 +438,8 @@ function AuthorAvatar({ name, handle, avatarUrl }: { name: string; handle: strin
         src={src}
         alt={name}
         className="flex-shrink-0 w-8 h-8 rounded-full object-cover select-none"
+        width={32}
+        height={32}
         loading="lazy"
         onError={() => setImgFailed(true)}
       />
@@ -459,6 +461,46 @@ function AuthorAvatar({ name, handle, avatarUrl }: { name: string; handle: strin
 
 function proxyUrl(url: string): string {
   return `/api/media?url=${encodeURIComponent(url)}`
+}
+
+/**
+ * The card slot is h-48 (192 px) by one grid column, but stored media URLs are the
+ * full-size originals (a 176 kB JPEG on 2026-12-02). pbs.twimg.com serves any image as
+ * `format=webp` at `name=small` (680 px long edge) or `name=medium` (1200): 50 kB -> 9 kB
+ * / 18 kB for the same picture. Profile images already come small; other hosts as-is.
+ */
+function sizedUrl(url: string, name: 'small' | 'medium'): string | null {
+  try {
+    const u = new URL(url)
+    if (u.hostname !== 'pbs.twimg.com' || u.pathname.startsWith('/profile_images/')) return null
+    u.searchParams.set('format', 'webp')
+    u.searchParams.set('name', name)
+    return u.toString()
+  } catch {
+    return null
+  }
+}
+
+/** Thumbnail <img> attributes: a sized variant per screen, the original if the variant fails. */
+function useThumb(url: string, priority: boolean, onFail: () => void) {
+  const [useOriginal, setUseOriginal] = useState(false)
+  const small = sizedUrl(url, 'small')
+  const medium = sizedUrl(url, 'medium')
+  const sized = !useOriginal && small && medium
+  return {
+    src: proxyUrl(sized ? small : url),
+    // One column of .masonry-grid: 1 / 2 / 3 columns at <768 / <1280 / wider.
+    ...(sized ? {
+      srcSet: `${proxyUrl(small)} 680w, ${proxyUrl(medium)} 1200w`,
+      sizes: '(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw',
+    } : {}),
+    // Intrinsic size of a `name=small` landscape frame; CSS (w-full h-48) sets the box.
+    width: 680,
+    height: 384,
+    loading: priority ? ('eager' as const) : ('lazy' as const),
+    fetchPriority: priority ? ('high' as const) : ('auto' as const),
+    onError: () => (sized ? setUseOriginal(true) : onFail()),
+  }
 }
 
 /** Returns true if the URL points to an actual video file (not a thumbnail JPEG) */
@@ -483,6 +525,8 @@ function deriveVideoThumb(url: string): string | null {
 interface TopMediaSlotProps {
   item: BookmarkWithMedia['mediaItems'][number]
   tweetUrl: string
+  /** First screen: load now at high priority instead of lazily. */
+  priority?: boolean
 }
 
 /** Consistent overlay shown on top of a thumbnail — used for both video and X-link cases */
@@ -525,8 +569,14 @@ function MediaPlaceholder({ onClick, label, isVideo }: { onClick?: (e: React.Mou
   )
 }
 
-function TopMediaSlot({ item, tweetUrl }: TopMediaSlotProps) {
+function TopMediaSlot({ item, tweetUrl, priority = false }: TopMediaSlotProps) {
   const [imgError, setImgError] = useState(false)
+  // Guard: thumbnailUrl that is itself a video URL is not usable as an <img>
+  const rawThumb = item.thumbnailUrl ?? null
+  const thumb = item.type === 'photo' ? item.url
+    : rawThumb && !isVideoUrl(rawThumb) ? rawThumb
+    : (!isVideoUrl(item.url) ? item.url : deriveVideoThumb(item.url))
+  const img = useThumb(thumb ?? '', priority, () => setImgError(true))
 
   // ── Photo: show inline ─────────────────────────────────────────────────────
   if (item.type === 'photo') {
@@ -545,20 +595,14 @@ function TopMediaSlot({ item, tweetUrl }: TopMediaSlotProps) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={proxyUrl(item.url)}
+        {...img}
         alt="Bookmark media"
         className="w-full h-48 object-cover"
-        loading="lazy"
-        onError={() => setImgError(true)}
       />
     )
   }
 
   // ── Video/GIF: always redirect to tweet — can't play locally ──────────────
-  // Guard: thumbnailUrl that is itself a video URL is not usable as an <img>
-  const rawThumb = item.thumbnailUrl ?? null
-  const thumb = rawThumb && !isVideoUrl(rawThumb) ? rawThumb
-    : (!isVideoUrl(item.url) ? item.url : deriveVideoThumb(item.url))
 
   return (
     <a href={tweetUrl} target="_blank" rel="noopener noreferrer" className="relative block" onClick={(e) => e.stopPropagation()}>
@@ -566,11 +610,9 @@ function TopMediaSlot({ item, tweetUrl }: TopMediaSlotProps) {
         <div className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={proxyUrl(thumb)}
+            {...img}
             alt=""
             className="w-full h-48 object-cover"
-            loading="lazy"
-            onError={() => setImgError(true)}
           />
           <MediaOverlay />
         </div>
@@ -756,9 +798,11 @@ function CategoryEditor({ bookmarkId, currentCategoryIds, onSave, onClose }: Cat
 
 interface BookmarkCardProps {
   bookmark: BookmarkWithMedia
+  /** The card is on the first screen: its media loads first instead of lazily. */
+  priority?: boolean
 }
 
-export default function BookmarkCard({ bookmark }: BookmarkCardProps) {
+export default function BookmarkCard({ bookmark, priority = false }: BookmarkCardProps) {
   const [categories, setCategories] = useState(bookmark.categories)
   const [expanded, setExpanded] = useState(false)
   const [editingCategories, setEditingCategories] = useState(false)
@@ -882,7 +926,7 @@ export default function BookmarkCard({ bookmark }: BookmarkCardProps) {
       {/* Top media — full bleed, no padding */}
       {firstMedia && (
         <div className="border-b border-zinc-800/60 rounded-t-2xl overflow-hidden shrink-0">
-          <TopMediaSlot item={firstMedia} tweetUrl={tweetUrl} />
+          <TopMediaSlot item={firstMedia} tweetUrl={tweetUrl} priority={priority} />
         </div>
       )}
 

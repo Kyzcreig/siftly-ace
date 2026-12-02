@@ -128,3 +128,36 @@ describe('quote tweet unfurl', () => {
     expect(html).toContain('data-theme="dark"')
   })
 })
+
+describe('card media thumbnail', () => {
+  const photo = (url: string) => bookmark({
+    rawJson: null,
+    entities: null,
+    mediaItems: [{ id: 'm1', type: 'photo', url, thumbnailUrl: url }],
+  } as Partial<BookmarkWithMedia>)
+  const imgTag = (html: string) => html.match(/<img[^>]*alt="Bookmark media"[^>]*>/)?.[0] ?? ''
+
+  it('asks pbs.twimg.com for a sized webp, never the full-size original', () => {
+    const tag = imgTag(renderToStaticMarkup(<BookmarkCard bookmark={photo('https://pbs.twimg.com/media/HYZGfCFaEAAiR3r.png')} />))
+    const small = encodeURIComponent('https://pbs.twimg.com/media/HYZGfCFaEAAiR3r.png?format=webp&name=small')
+    const medium = encodeURIComponent('https://pbs.twimg.com/media/HYZGfCFaEAAiR3r.png?format=webp&name=medium')
+    expect(tag).toContain(`src="/api/media?url=${small}"`)
+    expect(tag).toContain(`/api/media?url=${small} 680w, /api/media?url=${medium} 1200w`)
+    expect(tag).toContain('width="680"')
+    expect(tag).toContain('height="384"')
+    expect(tag).toContain('loading="lazy"')
+  })
+
+  it('loads the first-screen card now at high priority', () => {
+    const tag = imgTag(renderToStaticMarkup(<BookmarkCard bookmark={photo('https://pbs.twimg.com/media/HYZGfCFaEAAiR3r.png')} priority />))
+    expect(tag).toContain('loading="eager"')
+    expect(tag).toContain('fetchPriority="high"')
+  })
+
+  it('leaves other hosts as they are', () => {
+    const tag = imgTag(renderToStaticMarkup(<BookmarkCard bookmark={photo('https://example.com/a.png')} />))
+    expect(tag).toContain(`src="/api/media?url=${encodeURIComponent('https://example.com/a.png')}"`)
+    expect(tag).not.toContain('srcSet')
+    expect(tag).not.toContain('srcset')
+  })
+})

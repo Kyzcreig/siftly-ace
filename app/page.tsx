@@ -263,9 +263,10 @@ export default async function DashboardPage() {
             </Link>
           </div>
           <div className="masonry-grid">
-            {data.recentBookmarks.map((bookmark) => (
+            {data.recentBookmarks.map((bookmark, index) => (
               <div key={bookmark.id} className="masonry-item">
-                <BookmarkCard bookmark={bookmark} />
+                {/* The first card is on a phone's first screen; it is the page's largest paint. */}
+                <BookmarkCard bookmark={bookmark} priority={index === 0} />
               </div>
             ))}
           </div>
