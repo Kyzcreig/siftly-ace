@@ -361,5 +361,5 @@ the breakdown key (per-item byte-stable, INV-5).
   idempotency + kill-switch blocks.
 - `python3 scripts/rescore_diff.py --in <pool>` (new) — demoted set + INV-1/INV-5 + pool-relative re-run.
 - `npm run verify` — full suite incl. gold-set 4/4.
-- `bash $AGENT_HOME/scripts/argus-judge.sh ...` — independent oracle label pass (Phase 0).
+- `bash "${AGENT_HOME:?}/scripts/argus-judge.sh" ...` — independent oracle label pass (Phase 0).
 - Live: force-run morning + x-feed, inspect #daily + both debug dumps for ≥1 firing.

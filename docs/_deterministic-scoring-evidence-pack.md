@@ -2,11 +2,12 @@
 
 ## Current SHIPPED scorer: scripts/select_digest.py (key functions, lines 60-300)
 ```python
-DIGEST_DIR = os.path.expanduser("$AGENT_HOME/state/cron/morning-digest")
+AGENT_HOME = os.environ["AGENT_HOME"] or sys.exit("AGENT_HOME is empty")  # placeholder for the agent home
+DIGEST_DIR = os.path.join(AGENT_HOME, "state/cron/morning-digest")
 DEFAULT_IN = os.path.join(DIGEST_DIR, "_last_run_debug.json")
 DEFAULT_OUT = os.path.join(DIGEST_DIR, "_render_input.json")
-THOUGHT_LEADERS_FILE = os.path.expanduser("$AGENT_HOME/digest/thought-leaders.txt")
-TRACKED_PROJECTS_FILE = os.path.expanduser("$AGENT_HOME/digest/tracked-projects.txt")
+THOUGHT_LEADERS_FILE = os.path.join(AGENT_HOME, "digest/thought-leaders.txt")
+TRACKED_PROJECTS_FILE = os.path.join(AGENT_HOME, "digest/tracked-projects.txt")
 
 # ── Gates / boost config (mirror prompt.md Step 5/6) ─────────────────────────
 TOP_GATE = 83

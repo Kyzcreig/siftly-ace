@@ -109,7 +109,7 @@ Skill wrapper (Mac Studio) — scripts/parakeet-transcribe.sh
 - Server-side `yt-dlp -x` + `ffmpeg` 16kHz mono for URL inputs.
 - Offline transcription with timestamps; chunking for long audio (K10).
 - **systemd unit** `parakeet-transcribe.service` (auto-restart, starts on boot). **Restart-mid-job behavior (SRE):** an in-flight transcribe is lost on restart; the service returns a clear error and the caller (Siftly queue) re-enqueues — jobs are idempotent by `tweetId`/input hash, so a re-run is safe. Document this.
-- **Bind to the fleet LAN interface explicitly** (`LAN-IP:8923`, NOT `0.0.0.0`), plus a `ufw`/firewall rule scoping `:8923` to the `LAN-IP/24` subnet. Verified at Phase 1 (`ss -ltnp` shows the bound IP; a probe from off-subnet is refused) — not asserted. Port `8923` confirmed free on ACE-AI (RAG occupies `8765`).
+- **Bind to the fleet LAN interface explicitly** (`LAN-IP:8923`, NOT `0.0.0.0`), plus a `ufw`/firewall rule scoping `:8923` to the `LAN-SUBNET/24` subnet. Verified at Phase 1 (`ss -ltnp` shows the bound IP; a probe from off-subnet is refused) — not asserted. Port `8923` confirmed free on ACE-AI (RAG occupies `8765`).
 - venv at `/opt/parakeet-transcribe/venv` (pinned Python + NeMo + torch/CUDA for Blackwell).
 
 ### 5.3 Skill wrapper (Mac Studio)

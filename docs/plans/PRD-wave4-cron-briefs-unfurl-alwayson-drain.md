@@ -38,7 +38,7 @@ The Siftly-Ace knowledge base is built and live (3,547 items, embedded, tag-cove
 | Preference model NOT built | no `scripts/profile.ts`, no `scripts/pf-score.py` in repo |
 | Quote data is present | `referenced_tweets` type `quoted` + `entities.tweetType` already stored in `rawJson` |
 | `react-tweet` fits our stack | v3.3.1, MIT, **Next.js 16 compatible** (our version), no API key, renders quoted tweets natively, RSC-compatible; needs caching to avoid syndication-API IP rate-limit |
-| Parakeet pool is LIVE (3 backends) | health-checked: ACE-AI `LAN-IP:8923` (loaded), ACE-MEDIA `LAN-IP:8923` (ok), Mac MLX `127.0.0.1:8924` (loaded). Least-inflight dispatcher `src/asr_pool.py` exists in youtube-notebooklm; `PARAKEET_URL` pins one call |
+| Parakeet pool is LIVE (3 backends) | health-checked: ACE-AI `ACE-AI-IP:8923` (loaded), ACE-MEDIA `ACE-MEDIA-IP:8923` (ok), Mac MLX `127.0.0.1:8924` (loaded). Least-inflight dispatcher `src/asr_pool.py` exists in youtube-notebooklm; `PARAKEET_URL` pins one call |
 | ASR is NOT the drain bottleneck | parakeet skill: 5090 does 30-min audio in 14.2s (126× realtime); **download/acquisition I/O is the bottleneck** → parallelize downloads, keep `max_inflight=1` per card |
 | Web app binds all interfaces | `next dev` listens `*:3000`; reachable `http://mac-studio-m3u:3000` (Tailscale TAILNET-IP) |
 | Credit budget is a non-issue | cap 2,000,000/period; daily ingest ~380 reads + briefs ~40k/mo ≈ <3% of cap |

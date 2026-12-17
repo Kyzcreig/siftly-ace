@@ -25,7 +25,7 @@
 |---|---|---|
 | `output_shadow.ts --dry-run` | Exit `0`; state snapshot before/after across `$AGENT_HOME/state/x-bookmarks/output-shadow`, `$AGENT_HOME/state/x-bookmarks/gatherer-probe`, and `docs/eval/surfaced-items` was byte-identical | PASS |
 | `gatherer_probe.ts --dry-run --limit 3` | Exit `0`; same byte-identical state proof | PASS |
-| Watcher pre-ready behavior | `python3 $AGENT_HOME/scripts/wave6-output-shadow-watch.py` with `<3` valid runs: stdout `''`, exit `0` | PASS |
+| Watcher pre-ready behavior | `python3 "${AGENT_HOME:?}/scripts/wave6-output-shadow-watch.py"` with `<3` valid runs: stdout `''`, exit `0` | PASS |
 
 ## Real runs
 

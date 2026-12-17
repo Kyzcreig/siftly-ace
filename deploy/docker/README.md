@@ -53,11 +53,23 @@ Compose passes it in at run time with `env_file`. Never commit that file and nev
 the image.
 
 ```bash
-umask 077; f=~/.config/siftly-web.env
-{ echo "OPENAI_API_KEY=$($AGENT_HOME/scripts/op-cached-read op://Engineering/zizaufjihwcwxk6am5rga5xpgm/credential)"
-  echo "X_OAUTH_CLIENT_ID=$($AGENT_HOME/scripts/op-cached-read op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_id)"
-  echo "X_OAUTH_CLIENT_SECRET=$($AGENT_HOME/scripts/op-cached-read op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_secret)"
-  echo "SIFTLY_TRANSLATE_BASE_URL=http://host.docker.internal:18812/v1"; } > "$f"
+(
+  umask 077
+  f="$HOME/.config/siftly-web.env"
+  # Each read must succeed and be non-empty before anything is written; the old file stays otherwise.
+  read_op() {
+    v="$("${AGENT_HOME:?set AGENT_HOME}/scripts/op-cached-read" "$1")" || { echo "read failed: $1" >&2; return 1; }
+    [ -n "$v" ] || { echo "empty value: $1" >&2; return 1; }
+    printf '%s' "$v"
+  }
+  openai="$(read_op op://Engineering/zizaufjihwcwxk6am5rga5xpgm/credential)" || exit 1
+  x_id="$(read_op op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_id)" || exit 1
+  x_secret="$(read_op op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_secret)" || exit 1
+  tmp="$(mktemp "$f.XXXXXX")" || exit 1
+  printf '%s\n' "OPENAI_API_KEY=$openai" "X_OAUTH_CLIENT_ID=$x_id" "X_OAUTH_CLIENT_SECRET=$x_secret" \
+    "SIFTLY_TRANSLATE_BASE_URL=http://host.docker.internal:18812/v1" > "$tmp" && mv -f "$tmp" "$f" \
+    || { rm -f "$tmp"; exit 1; }
+)
 ```
 
 Other env, set in the image or compose: `DATABASE_URL=file:/data/prisma/dev.db`,

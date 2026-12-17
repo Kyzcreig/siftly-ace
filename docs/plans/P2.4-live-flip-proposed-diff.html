@@ -41,7 +41,7 @@ table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #
 <span class="add">+ ```bash</span>
 <span class="add">+ cd /Users/alexgierczyk/Projects/siftly-ace</span>
 <span class="add">+ RECENCY_AS_TIEBREAK=1 python3 scripts/select_digest.py --engine deterministic \</span>
-<span class="add">+   --in  $AGENT_HOME/state/cron/x-feed-brief/_last_run_scored.json \</span>
+<span class="add">+   --in  "${AGENT_HOME:?}/state/cron/x-feed-brief/_last_run_scored.json" \</span>
 <span class="add">+   --out /tmp/x-feed-select.json \</span>
 <span class="add">+   --max-top 5 --max-also 5 --top-gate 60 --also-gate 50</span>
 <span class="add">+ ```</span>
