@@ -13,11 +13,11 @@ and deploy artifacts** for a cluster of projects that were specced and built tog
 |---|---|
 | `docs/plans/PRD-ace-x-knowledge-base.md` | The **Ace X Knowledge Base** (Siftly fork) PRD — ingest X bookmarks/likes → searchable Obsidian KB + brief personalization. **Build pending (Phase 0).** |
 | `docs/plans/PRD-prd-lifecycle-skill-suite.md` | The **PRD-lifecycle skill suite** PRD (v10) — 7 `prd-*` skills + `session-handoff` + the **Daedalus** GPT-5.5 coding agent. **Built & live.** |
-| `docs/plans/PRD-parakeet-transcribe-skill.md` | The **parakeet-transcribe** PRD — fleet audio/video transcription service. **Built, deployed on ACE-AI `:8923`, 11 tests green.** |
+| `docs/plans/PRD-parakeet-transcribe-skill.md` | The **parakeet-transcribe** PRD — fleet audio/video transcription service. **Built, deployed on a LAN GPU host, 11 tests green.** |
 | `docs/plans/PRD-prd-share-skill.md` | The **prd-share** skill PRD. **Built & live.** |
 | `docs/reviews/` | Opus multi-pass review artifacts for the above. |
 | `deploy/ace-ai/` | The parakeet-transcribe FastAPI service (`transcribe_server.py`), its systemd unit, and the 11-test e2e suite. |
-| `deploy/daedalus/SOUL.md` | The **Daedalus** agent SOUL (authored by Opus-4-8 high). The live copy is at `~/.hermes/profiles/daedalus/SOUL.md`. |
+| `deploy/daedalus/SOUL.md` | The **Daedalus** agent SOUL (authored by Opus-4-8 high). The live copy is in the agent's host-local profile directory. |
 
 ## Where the built things actually live
 
@@ -25,9 +25,9 @@ This repo is the **spec/review/deploy home**; the running artifacts live elsewhe
 
 - **Skills** (`prd-interview`, `prd-authoring`, `prd-document`, `prd-swarm-planner`,
   `prd-swarm-plan-review`, `prd-closeout`, `session-handoff`, `prd-share`, `parakeet-transcribe`):
-  `~/.hermes/skills/software-development/` and `~/.hermes/skills/media/`.
-- **Daedalus profile:** `~/.hermes/profiles/daedalus/` (GPT-5.5 xhigh Kanban coder).
-- **parakeet service:** ACE-AI (`192.168.1.216`) systemd `parakeet-transcribe` on `:8923`.
+  the host-local agent skills tree (software-development and media categories).
+- **Daedalus profile:** the host-local agent profile directory (GPT-5.5 xhigh Kanban coder).
+- **parakeet service:** a LAN GPU host, systemd `parakeet-transcribe` on `:8923`.
 
 ## Obsidian overviews (durable, human-readable homes)
 

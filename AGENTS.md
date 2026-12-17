@@ -65,8 +65,8 @@ Both pipe every raw response through the SAME `xsearch_gather` adapter, which ow
 - **Union `citations` + `inline_citations`** — top-level `citations` is EMPTY on live calls;
   reading it alone rejects 100% of real rows.
 
-The x-feed follow list (`~/.hermes/digest/xfeed-follows.txt`, 362 handles) is refreshed weekly
-from X's own `/2/users/:id/following` by `~/.hermes/scripts/refresh_xfeed_follows.py` (cron
+The x-feed follow list (a host-local handles file, 362 handles) is refreshed weekly
+from X's own `/2/users/:id/following` by a host-local refresh script (cron
 `7d67c85b3b74`, Mon 05:40). It was previously DERIVED from paid corpora and was missing **142
 followed accounts** that simply hadn't posted in the sample window. Full doctrine: skill
 **`xsearch-percall-row-ceiling`**.
@@ -75,7 +75,7 @@ followed accounts** that simply hadn't posted in the sample window. Full doctrin
 `score_digest.py`, env-overridable via `LOW_REACH_FLOOR`; `gold_set_eval.py` pins it to 5 because
 the gold corpus was labeled at the old floor. Still a down-rank, never a discard.
 
-**Test-running a brief:** `~/.hermes/scripts/brief-testrun.sh morning-digest [--background|--dry-run]`
+**Test-running a brief:** use the host-local brief test-run wrapper (`morning-digest [--background|--dry-run]`)
 — it handles the `--wait` requirement (without it `hermes cron run` forks and orphans), the PT day
 lock, and seen-list restore. Full doctrine: Obsidian [[Morning Digest System — System Overview]] +
 [[X Data Sourcing — Paid API vs Grok x_search]].
@@ -85,7 +85,7 @@ Both briefs (`morning-digest`, `x-feed-brief`) run the SAME deterministic engine
 - **Personal-fit is LIVE in `PF_AFFINITY_MODE=fused`** (shipped 2026-06-20, Ace-accepted 2026-06-21). `fused_delta = (keyword_delta + (embed_delta − pool_mean_embed))/2` — equal-weight blend of the keyword overlap scorer and the sqlite-vec embed scorer; centering cancels embed's ~+10.6 miscalibration. Code: `pf-score.py` `apply_fused_affinity()` + `affinity_mode="fused"`; `pf-audit.py` provisions the embed env for fused. Clamped to ±12 by `pf_points`/`PF_CAP`.
 - **Kill-switch unchanged:** `PF_WEIGHT=0` in `brief-config.json` → base-score-only no-op. `pf-audit.py` fail-safes to base on any pf hiccup.
 - **Cross-brief dedup (fixed 2026-06-21):** x-feed Step 2 now ALSO reads `morning-digest/ai-news-seen.json` so a tweet morning posts at 03:45 can't reappear in x-feed at 03:56. (Was one-directional before — the @emollick dup.)
-- **A/B scaffolding RETIRED (2026-06-21):** crons `siftly-pf-preview`/`siftly-pf-gate-eval`/`siftly-fused-checkin`/`wave6-embed-shadow-watch`/`siftly-coercion-gate-watch` removed (scripts in `~/.hermes/scripts/retired/`). KEEP `siftly-gatherer-silentblock-watch` + its gatherer-probe feeder (trimmed `wave6-output-shadow-watch`). `prompt.md.bak.*-pre-fused` kept 1 wk then prune.
+- **A/B scaffolding RETIRED (2026-06-21):** crons `siftly-pf-preview`/`siftly-pf-gate-eval`/`siftly-fused-checkin`/`wave6-embed-shadow-watch`/`siftly-coercion-gate-watch` removed (scripts moved to the host-local retired-scripts directory). KEEP `siftly-gatherer-silentblock-watch` + its gatherer-probe feeder (trimmed `wave6-output-shadow-watch`). `prompt.md.bak.*-pre-fused` kept 1 wk then prune.
 - Full as-built pipeline + the 36-cell BASE table + safety rails: Obsidian `AI/Ace X Knowledge Base — System Overview.md` § "Ranking — the complete pipeline".
 
 ## Overview synthesis section — LIVE (2026-06-22)
@@ -103,7 +103,7 @@ Both briefs now open with a **half-page "what's going on" synthesis** above the 
 
 
 ## Incremental ingest EARLY-STOP — DONE (2026-06-15), live-verified
-The daily incremental no longer re-scans a fixed window every run. PRD: `~/.hermes/plans/siftly-incremental-early-stop/PRD-incremental-early-stop.md` (Opus 2-pass APPROVED).
+The daily incremental no longer re-scans a fixed window every run. PRD: the host-local incremental early-stop PRD (Opus 2-pass APPROVED).
 - **Core (`lib/xurl-ingest.ts` `fetchSourcePages`):** optional `knownTweetIds` probe + `earlyStopK` (default 3). Incremental stops paginating a source after **K consecutive already-known tweets** (newest→oldest ⇒ frontier passed). Collects the whole page before stopping (new items above the known run kept). Backfill (`resumeFromCursor:true`) NEVER early-stops (I2). Fail-open: a probe throw → full walk + `IngestResult.earlyStopError` + WARN (I7).
 - **Wiring (`lib/incremental-early-stop.ts` + `scripts/ingest.ts`):** the incremental CLI branch builds a Prisma `knownTweetIds` over the shared `Bookmark` table (both sources, `tweetId @unique`) and decides per run: **kill-switch** (`SIFTLY_INCREMENTAL_EARLY_STOP=0`) > **safety-net** (full walk every `SIFTLY_INCREMENTAL_FULLWALK_EVERY_DAYS`, default 7, wall-clock via new `IngestState.lastFullWalkAt`) > early-stop on. `IngestResult.fullWalkReason` disambiguates a deliberate full walk from a probe failure (D-9).
   - **🔴 CADENCE-RESET BUGFIX (2026-06-26):** the safety-net originally stamped `lastFullWalkAt` ONLY when a source reached the ABSOLUTE frontier (`nextCursor === null`, Opus B1). But the daily job runs `--max-pages 5` against a corpus of 2,740 bookmarks / 913 likes — a safety-net walk can NEVER exhaust in 5 pages, so `lastFullWalkAt` froze (it sat at 6/15 for ~11 runs) and the full walk re-fired EVERY night (~950 reads for ~18 new). Fix: `scripts/ingest.ts` now stamps EVERY source whose budgeted safety-net sweep **completed cleanly** (ran to its page budget or exhausted), excluding only credit-depleted/interrupted walks. The "did it hit the absolute frontier" signal still lives in `perSource[s].nextCursor` for backfill logic; it's just no longer the gate for cadence reset. Live state was stamped to now so early-stop re-engaged immediately. **Why it shipped broken:** the bug was in the ORIGINAL feature commit `2d0c3da`, not a later regression — the B1 review finding (sound for backfill recovery) was over-applied to the daily bounded sweep. It hid for ~11 days because the heartbeat said "✅ OK" the whole time.
