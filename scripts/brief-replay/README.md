@@ -7,7 +7,7 @@ write to disk. Use these instead of re-triggering a brief when you need to answe
 "which source dominated?", or "did personal-fit fire?".
 
 No network. No X API credits spent. Nothing posted to Discord. Pure reads of
-`~/.hermes/state/cron/<job>/`.
+`$AGENT_HOME/state/cron/<job>/`.
 
 ## Scripts
 
@@ -70,7 +70,7 @@ topics — not raw count — is what fills the brief).
 
 ## Artifacts these depend on (written by the brief prompts)
 
-Under `~/.hermes/state/cron/x-feed-brief/`:
+Under `$AGENT_HOME/state/cron/x-feed-brief/`:
 - `_last_run_scored.json` — **Step 6.7**, mandatory. Full `all_scored` with
   `base_score`, `personal_fit_raw/delta`, `final_score`, `signals`, `dropped_reason`,
   plus `selected_top_ids` / `quick_hits_ids`. ≤120-char snippet only (privacy).
@@ -82,7 +82,7 @@ Under `~/.hermes/state/cron/x-feed-brief/`:
   future re-score mode recompute scores; the current inspectors corroborate counts
   against it but don't re-score.
 
-Under `~/.hermes/state/cron/morning-digest/`:
+Under `$AGENT_HOME/state/cron/morning-digest/`:
 - `_last_run_debug.json` — every scored candidate + per-source tallies +
   `selected` / `also` + `x_failure_note`.
 - `_last_run_summary.json` — small posted-summary card.

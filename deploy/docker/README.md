@@ -16,7 +16,7 @@ with that host tooling too: the container never runs `prisma migrate`.
 
 ## What talks to it
 
-- Ace's browser, via `https://x.ace`. x.ace resolves to 192.168.1.18 (the Studio frontdoor Caddy),
+- Ace's browser, via `https://x.ace`. x.ace resolves to LAN-IP (the Studio frontdoor Caddy),
   which proxies to `:3000`. Cutover keeps `:3000`, so the frontdoor needs no change.
 - The x.com bookmarklet posts to `/api/import/bookmarklet`.
 - Outbound from the app: X API (Connect-X import), OpenAI (AI search and categorize, when a key is
@@ -54,9 +54,9 @@ the image.
 
 ```bash
 umask 077; f=~/.config/siftly-web.env
-{ echo "OPENAI_API_KEY=$(~/.hermes/scripts/op-cached-read op://Engineering/zizaufjihwcwxk6am5rga5xpgm/credential)"
-  echo "X_OAUTH_CLIENT_ID=$(~/.hermes/scripts/op-cached-read op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_id)"
-  echo "X_OAUTH_CLIENT_SECRET=$(~/.hermes/scripts/op-cached-read op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_secret)"
+{ echo "OPENAI_API_KEY=$($AGENT_HOME/scripts/op-cached-read op://Engineering/zizaufjihwcwxk6am5rga5xpgm/credential)"
+  echo "X_OAUTH_CLIENT_ID=$($AGENT_HOME/scripts/op-cached-read op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_id)"
+  echo "X_OAUTH_CLIENT_SECRET=$($AGENT_HOME/scripts/op-cached-read op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_secret)"
   echo "SIFTLY_TRANSLATE_BASE_URL=http://host.docker.internal:18812/v1"; } > "$f"
 ```
 
