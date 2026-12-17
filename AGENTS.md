@@ -1,7 +1,7 @@
 # siftly-ace — Agent Notes
 
 Fork of viperrcrypto/Siftly → Kyzcreig/siftly-ace. PRD: docs/plans/PRD-ace-x-knowledge-base.md (v5, approved).
-Swarm plan: docs/plans/SWARM-PLAN-phase1plus.md. Coding worker = Daedalus profile (openai-codex/gpt-5.5 xhigh).
+Swarm plan: docs/plans/SWARM-PLAN-phase1plus.md. Coding worker = Daedalus profile (model and effort are set in the fleet profile, not in this file).
 
 ## 🔴 X SOURCING — BOTH briefs run on grok `x_search`, NOT the paid X API (2026-07-28)
 Both the morning-digest AND x-feed-brief X gathers are migrated off `api.twitter.com` to xAI's
