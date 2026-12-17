@@ -1,6 +1,6 @@
 # G1 GATE — proposed morning-digest prompt.md edit (Reddit + github-trending wire-in)
 
-**Target:** `~/.hermes/state/cron/morning-digest/prompt.md`
+**Target:** `$AGENT_HOME/state/cron/morning-digest/prompt.md`
 **Gate:** G1 (Hard Config Rule — diff + `.bak` + Ace approval BEFORE it goes live).
 **Backup cmd (run at apply time):** `cp prompt.md prompt.md.bak-g1-reddit-github-$(date +%Y%m%d-%H%M%S)`
 **Rollback:** restore that `.bak`.
@@ -31,7 +31,7 @@ Reddit (AI discovery via RSS, day-seeded rotating subset, dual-lane):
 cd ~/Projects/siftly-ace && npx tsx scripts/gather/reddit.ts \
   --rotate \
   --lane '' \
-  --lane socks5://192.168.1.217:1080 \
+  --lane socks5://LAN-IP:1080 \
   --limit 25
 ```
 Parse `.candidates[]`: each has `title`, `url`, `summary`, `authorHandle`, `created_at`,
@@ -64,6 +64,6 @@ If it errors or returns 0, report `0 GitHub` and CONTINUE.
 ## Decisions baked in (from PRD v5, all reviewed)
 - Subreddits: LocalLLaMA, MachineLearning, artificial, singularity, OpenAI, AI_Agents, LLMDevs,
   ChatGPTCoding, StableDiffusion (rotation picks ~5/day; all 9 covered over ≤2 days).
-- Starlink SOCKS lane: `socks5://192.168.1.217:1080`.
+- Starlink SOCKS lane: `socks5://LAN-IP:1080`.
 - Honest-zero engagement preserved; gatherers compete in the existing scorer with no special weight.
 - This is gatherer wire-in ONLY (Phase 1). Output features (dedup/MMR/provenance) are Phase 3 (G3).

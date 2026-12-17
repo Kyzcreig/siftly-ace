@@ -14,7 +14,7 @@
 | 2 | Acceptance criteria met | **PASS** | Every §8 criterion mapped below. |
 | 3 | Project docs current | **PASS** | PRD v10; repo `README.md` added (via `prd-document` dogfood); bundled linter README-in-code. |
 | 4 | Obsidian overview exists & current | **PASS** | `AI/PRD Skills & Kanban Orchestration — System Overview.html` (all 8 artifacts, lifecycle, Kanban, routing). |
-| 5 | Git clean/committed | **PASS (no remote)** | `~/Projects/siftly-ace` clean; commits `bf6023d`→`a4e2fa8`. No remote configured (recorded, not claimed pushed). Skills live in `~/.hermes/skills` (gitignored in hermes-home by existing convention). |
+| 5 | Git clean/committed | **PASS (no remote)** | `~/Projects/siftly-ace` clean; commits `bf6023d`→`a4e2fa8`. No remote configured (recorded, not claimed pushed). Skills live in `$AGENT_HOME/skills` (gitignored in hermes-home by existing convention). |
 | 6 | Memory/mem0 updated | **PASS** | Daedalus fact + parakeet as-built fact + (this) suite-complete fact published. |
 | 7 | Cron/alerts | **N/A** | No scheduled component in the suite. |
 | 8 | Loose ends named | **PASS** | See below. |

@@ -3,7 +3,7 @@
 **Status:** PROPOSED — for Ace's review before build
 **Author:** Apollo · **Date:** 2026-06-21
 **Project:** siftly-ace (Ace X Knowledge Base)
-**Related:** Obsidian `AI/Ace X Knowledge Base — System Overview.md` § Ranking; live prompts `~/.hermes/state/cron/{morning-digest,x-feed-brief}/prompt.md`
+**Related:** Obsidian `AI/Ace X Knowledge Base — System Overview.md` § Ranking; live prompts `$AGENT_HOME/state/cron/{morning-digest,x-feed-brief}/prompt.md`
 
 ---
 
@@ -27,8 +27,8 @@ that we already gather, label, and score), not only the ~7 items that clear the 
 entire point — "what's going on across everything," including the 95% that never makes the Top list.
 The pool is already on disk every run:
 
-- morning-digest: `~/.hermes/state/cron/morning-digest/_last_run_debug.json` → `all_scored[]`
-- x-feed-brief: `~/.hermes/state/cron/x-feed-brief/_last_run_scored.json` → `all_scored[]`
+- morning-digest: `$AGENT_HOME/state/cron/morning-digest/_last_run_debug.json` → `all_scored[]`
+- x-feed-brief: `$AGENT_HOME/state/cron/x-feed-brief/_last_run_scored.json` → `all_scored[]`
 
 Each item already carries: `tweet_text`/`title`, `authorHandle`, `content_type`, `on_topic`,
 `base_score`, `final_score`, `signals.topic_hits`, engagement. **No new gathering, no new API cost** —
@@ -64,7 +64,7 @@ This is a **prose-generation** step, so unlike scoring it stays with the LLM —
    - content-type mix (how many launches vs opinions vs field-reports)
    - loudest authors (by frequency + engagement) — x-feed especially
    - a few representative item titles per theme (for the LLM to anchor on)
-   Emits `~/.hermes/state/cron/<brief>/_overview_input.json`. Pure stdlib, fast, no network.
+   Emits `$AGENT_HOME/state/cron/<brief>/_overview_input.json`. Pure stdlib, fast, no network.
 2. **Prompt step (new "Step 5.5 — Overview"):** the brief feeds that aggregate to the model with a
    tight instruction: "Write a 2–4 sentence synthesis of the day's themes from THIS aggregate. Name
    specific topics/models/people. No filler, no 'the AI world is buzzing'. ≤60 words." Same anti-

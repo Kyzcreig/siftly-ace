@@ -98,7 +98,7 @@ the precision gate is measured **out-of-sample**.
   - *Closeout proof:* `score_digest.py --selftest` runs the holdout fixture; demoted∩(reconciled-non-junk)
     = ∅. A non-1.0 holdout precision is a NO-GO (surface, don't relabel-to-green — gold-set-eval-gates D-8).
 - **INV-2b (oracle independently verified over the FULL clean set).** **Argus** (the fleet QA verifier,
-  `~/.hermes/scripts/argus-judge.sh`) independently labels the **entire holdout pool — including its
+  `$AGENT_HOME/scripts/argus-judge.sh`) independently labels the **entire holdout pool — including its
   clean set, not just the author's pre-flagged subset** (P2-B2: Argus must see the clean items, or it can
   only confirm true positives and is structurally blind to the false positives the gate exists to catch).
   Disagreements are reconciled on record before ratification; the precision gate runs against the
@@ -361,5 +361,5 @@ the breakdown key (per-item byte-stable, INV-5).
   idempotency + kill-switch blocks.
 - `python3 scripts/rescore_diff.py --in <pool>` (new) — demoted set + INV-1/INV-5 + pool-relative re-run.
 - `npm run verify` — full suite incl. gold-set 4/4.
-- `bash ~/.hermes/scripts/argus-judge.sh ...` — independent oracle label pass (Phase 0).
+- `bash $AGENT_HOME/scripts/argus-judge.sh ...` — independent oracle label pass (Phase 0).
 - Live: force-run morning + x-feed, inspect #daily + both debug dumps for ≥1 firing.

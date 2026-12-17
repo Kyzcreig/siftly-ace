@@ -23,9 +23,9 @@
 
 | Check | Evidence | Status |
 |---|---|---|
-| `output_shadow.ts --dry-run` | Exit `0`; state snapshot before/after across `~/.hermes/state/x-bookmarks/output-shadow`, `~/.hermes/state/x-bookmarks/gatherer-probe`, and `docs/eval/surfaced-items` was byte-identical | PASS |
+| `output_shadow.ts --dry-run` | Exit `0`; state snapshot before/after across `$AGENT_HOME/state/x-bookmarks/output-shadow`, `$AGENT_HOME/state/x-bookmarks/gatherer-probe`, and `docs/eval/surfaced-items` was byte-identical | PASS |
 | `gatherer_probe.ts --dry-run --limit 3` | Exit `0`; same byte-identical state proof | PASS |
-| Watcher pre-ready behavior | `python3 ~/.hermes/scripts/wave6-output-shadow-watch.py` with `<3` valid runs: stdout `''`, exit `0` | PASS |
+| Watcher pre-ready behavior | `python3 $AGENT_HOME/scripts/wave6-output-shadow-watch.py` with `<3` valid runs: stdout `''`, exit `0` | PASS |
 
 ## Real runs
 
@@ -53,7 +53,7 @@
 |---|---|---|
 | Output-changing features staged, not wired | `scripts/output_shadow.ts` + `scripts/gatherer_probe.ts`; `wave6-output-shadow-watch` cron daily 9am; no `prompt.md` output-feature live-wire applied | PASS |
 | Shadow harness uses real modules | `output_shadow.ts` imports `CrossBriefDedupStore`, `diversityRerank`, `appendSurfacedProvenance` from production libs | PASS |
-| Morning-digest posted set reconstructed correctly | Harness reads `~/.hermes/state/cron/morning-digest/_render_input.json`, not the debug dump's stale/empty selected fields | PASS |
+| Morning-digest posted set reconstructed correctly | Harness reads `$AGENT_HOME/state/cron/morning-digest/_render_input.json`, not the debug dump's stale/empty selected fields | PASS |
 | MMR shadow avoids mixed-score false drops | Harness reranks within the posted set only and documents pool-replacement as deferred to live wiring | PASS |
 | Provenance append is idempotent under rerun/concurrency | Atomic O_EXCL claim + two regression tests; RED-proven against statSync | PASS |
 | Gatherer inflow measured live | Probe artifact: github-trending healthy ~14 net-new; reddit 403 finding captured | PASS |
@@ -67,7 +67,7 @@
 | Do not change live brief output without evidence + Ace sign-off | No output-feature prompt live-wire applied; embed remains shadow; watchers gate both promotions | PASS |
 | No secrets in repo/docs/logs | Secrets only observed via `with-secrets.sh` length outputs; diff secret scan clean; no raw keys in commits | PASS |
 | Brief failure isolation | Harness/watcher exit 0 on missing/malformed/corrupt inputs; no prompt changes that can break daily posting | PASS |
-| Runtime state is local, not committed | `docs/eval/surfaced-items/` gitignored; output/gatherer artifacts live under `~/.hermes/state/x-bookmarks/` | PASS |
+| Runtime state is local, not committed | `docs/eval/surfaced-items/` gitignored; output/gatherer artifacts live under `$AGENT_HOME/state/x-bookmarks/` | PASS |
 | Reproducible zero-context operation | Project `AGENTS.md`, Obsidian overview, and `siftly-ace-operations` skill describe next steps, watchers, artifact paths, and rollback | PASS |
 
 ## Git / docs / memory

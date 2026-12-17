@@ -1,7 +1,7 @@
 # Spec — Per-job `reasoning_effort` override for cron jobs
 
 **Status:** DRAFT (awaiting Ace approval → then fork PR + safe gateway restart)
-**Repo:** `~/.hermes/hermes-agent` (the hermes-agent fork, `Kyzcreig`)
+**Repo:** `$AGENT_HOME/hermes-agent` (the hermes-agent fork, `Kyzcreig`)
 **File:** `cron/scheduler.py` (the one cron run path)
 **Type:** small additive harness change — privileged (touches the run path + needs a gateway restart)
 
@@ -138,7 +138,7 @@ two cron jobs). If those paths ever want per-invocation reasoning, that's a sepa
   - *Negative/adversarial:* the `"garbage"` case proves invalid resolution fails safe; the
     tool-side `"garbage"` proves the param validates and rejects; empty-string and missing-key
     both fall through.
-  - *Verify with:* `cd ~/.hermes/hermes-agent && python -m pytest tests/cron/ tests/tools/test_cronjob_tools.py -q` → new cases pass; live `hermes cron run` shows medium reasoning.
+  - *Verify with:* `cd $AGENT_HOME/hermes-agent && python -m pytest tests/cron/ tests/tools/test_cronjob_tools.py -q` → new cases pass; live `hermes cron run` shows medium reasoning.
 
 - **Phase 2 — Set both brief jobs to `medium` + safe gateway restart.**
   - *Unit/script check:* `cronjob(action="update", job_id=7a94d27271af, reasoning_effort="medium")` (and `e021c7bee158`); read back `cron/jobs.json` shows the field on both.

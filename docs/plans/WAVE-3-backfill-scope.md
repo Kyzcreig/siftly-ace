@@ -28,7 +28,7 @@ Turn the existing one-shot ingest engine into a **safe, cost-gated, repeatable c
 - **Credit meter auth nuance (verified live):** `/2/usage/tweets` is **OAuth 2.0 Application-Only** — calling it with the user-context token returns `403 Unsupported Authentication`. The credit-floor guard MUST use the app-only **bearer**, not the ingestion user token. `xurl --app siftly-ace` defaults to the user token; the guard needs the bearer path explicitly.
 - **Phase-0 balance:** project_cap 2,000,000 reads / period, usage ~6,166, cap_reset_day 9. ~1.99M headroom. Cost `$0.005/read`; backfill ~3–5k items ≈ **$15–25**; daily incremental = pennies.
 - **No `saved_at`/`liked_at`** on payloads → incremental reconciles by `tweetId` upsert over a bounded recent window, never short-circuits on first-seen-ID (X ordering unstable). Weekly full re-page = safety net.
-- **Alerts** → Discord `#alerts` (`1480528231286181948`) via `~/.hermes/scripts/notify.py --channel discord` (and/or telegram).
+- **Alerts** → Discord `#alerts` (`1480528231286181948`) via `$AGENT_HOME/scripts/notify.py --channel discord` (and/or telegram).
 - **Embed key** loads via `scripts/with-secrets.sh` (1Password, no repo literal).
 
 ---
@@ -65,7 +65,7 @@ Disjoint write scopes. Each task: `block review-required`, do NOT self-merge. Co
 
 ## 4. Review plan
 
-- Per task: independent verify (tsc + targeted tests run by Apollo, not worker self-report) + senior Opus diff-review (local `:18801/anthropic`, fallback F1 `100.92.54.25:18801`, `max_tokens ≥ 6000`).
+- Per task: independent verify (tsc + targeted tests run by Apollo, not worker self-report) + senior Opus diff-review (local `:18801/anthropic`, fallback F1 `TAILNET-IP:18801`, `max_tokens ≥ 6000`).
 - Trust-boundary focus: fail-closed credit logic (T-W3-1), no-spend-without-confirm (T-W3-2), no-corruption-on-402 + resumability (T-W3-3), alert-exactly-once + budget-kill (T-W3-4).
 - Merge each APPROVE/APPROVE_WITH_CHANGES (real findings applied, hallucinated declined w/ recorded reason) → commit → push.
 

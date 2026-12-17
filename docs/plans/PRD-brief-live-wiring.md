@@ -53,7 +53,7 @@ individually reversible, and each gated on evidence + Ace approval.
   - *Closeout proof:* dry-run the full brief with each new source forced to fail → digest still posts a
     valid set; ≥3 live shadow runs show no posted-set regression before any go-live gate.
 - **Invariant: config-class edits are GATED, backed up, and reversible.** Any edit to
-  `~/.hermes/state/cron/morning-digest/prompt.md` or a launchd plist is shown as a diff, `.bak`-ed
+  `$AGENT_HOME/state/cron/morning-digest/prompt.md` or a launchd plist is shown as a diff, `.bak`-ed
   (timestamped, matching the existing `prompt.md.bak-*` convention), Ace-approved, and one-command
   rollback (restore the `.bak`).
   - *Why:* the prompt is the brief's program; an unilateral edit is the highest-blast-radius action here.
@@ -163,7 +163,7 @@ individually reversible, and each gated on evidence + Ace approval.
 
 ### 5.1 Current state (ground-truthed 2026-06-14)
 - Morning-digest gathers via prompt-driven shell blocks (`gather_perplexity`, `gather_hn`,
-  `gather_smol_latent`, `gather_x`) in `~/.hermes/state/cron/morning-digest/prompt.md`. Candidates are
+  `gather_smol_latent`, `gather_x`) in `$AGENT_HOME/state/cron/morning-digest/prompt.md`. Candidates are
   deduped (incl. against `x-brief-seen.json`), scored (`score_digest.py`), selected
   (`select_digest.py`), rendered (`render_digest.py`), posted once (PT-day marker short-circuit).
 - The TS gatherers (`scripts/gather/reddit.ts`, `github-trending.ts`) are referenced ONLY by
@@ -174,7 +174,7 @@ individually reversible, and each gated on evidence + Ace approval.
 
 ### 5.2 Phase 1 — gatherer wire-in (feature 1 + cosmetic, gate G1)
 - Add a `gather_reddit` + `gather_github` step to the morning-digest prompt: invoke the TS gatherers
-  (`tsx scripts/gather/reddit.ts --subreddit … --lane '' --lane socks5://192.168.1.217:1080` +
+  (`tsx scripts/gather/reddit.ts --subreddit … --lane '' --lane socks5://LAN-IP:1080` +
   `tsx scripts/gather/github-trending.ts`), emit candidates in the same shape the other gather blocks
   produce, dedupe against the seen-list, feed into scoring.
 - **Lane health (D-4, no separate preflight):** the gatherer's first real per-lane fetch IS the health

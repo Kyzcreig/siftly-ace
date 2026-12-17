@@ -5,8 +5,8 @@
 **Author:** Apollo
 **Owner:** Apollo
 **Type:** Hermes skill + ACE-AI transcription service
-**Skill location:** `~/.hermes/skills/media/parakeet-transcribe/`
-**Service host:** ACE-AI (`192.168.1.216`, RTX PRO 6000 Blackwell 96GB) — *future: move to RTX 3090*
+**Skill location:** `$AGENT_HOME/skills/media/parakeet-transcribe/`
+**Service host:** ACE-AI (`LAN-IP`, RTX PRO 6000 Blackwell 96GB) — *future: move to RTX 3090*
 
 ---
 
@@ -63,7 +63,7 @@ Longer-term, both could live on ACE-AI (96GB fits both models). Not in scope now
 | # | Decision | Value |
 |---|---|---|
 | K1 | Model | `nvidia/parakeet-tdt-0.6b-v3` (offline, word+segment timestamps, auto punctuation, 25 langs) |
-| K2 | Host (now) | **ACE-AI** `192.168.1.216`, RTX PRO 6000 Blackwell 96GB |
+| K2 | Host (now) | **ACE-AI** `LAN-IP`, RTX PRO 6000 Blackwell 96GB |
 | K3 | Host (future) | **Move to RTX 3090** when Ace adds it — frees the RTX PRO 6000 for other work. GPU is a config value, not hardcoded (see §5.5). |
 | K4 | Deployment model | Option A — dedicated ACE-AI batch service, separate from the voice-stack Parakeet on Skynet |
 | K5 | Voice integration | Documented as two intentional deployments; convergence onto one host = future item (Option C). This skill does NOT touch the live voice path. |
@@ -109,7 +109,7 @@ Skill wrapper (Mac Studio) — scripts/parakeet-transcribe.sh
 - Server-side `yt-dlp -x` + `ffmpeg` 16kHz mono for URL inputs.
 - Offline transcription with timestamps; chunking for long audio (K10).
 - **systemd unit** `parakeet-transcribe.service` (auto-restart, starts on boot). **Restart-mid-job behavior (SRE):** an in-flight transcribe is lost on restart; the service returns a clear error and the caller (Siftly queue) re-enqueues — jobs are idempotent by `tweetId`/input hash, so a re-run is safe. Document this.
-- **Bind to the fleet LAN interface explicitly** (`192.168.1.216:8923`, NOT `0.0.0.0`), plus a `ufw`/firewall rule scoping `:8923` to the `192.168.1.0/24` subnet. Verified at Phase 1 (`ss -ltnp` shows the bound IP; a probe from off-subnet is refused) — not asserted. Port `8923` confirmed free on ACE-AI (RAG occupies `8765`).
+- **Bind to the fleet LAN interface explicitly** (`LAN-IP:8923`, NOT `0.0.0.0`), plus a `ufw`/firewall rule scoping `:8923` to the `LAN-IP/24` subnet. Verified at Phase 1 (`ss -ltnp` shows the bound IP; a probe from off-subnet is refused) — not asserted. Port `8923` confirmed free on ACE-AI (RAG occupies `8765`).
 - venv at `/opt/parakeet-transcribe/venv` (pinned Python + NeMo + torch/CUDA for Blackwell).
 
 ### 5.3 Skill wrapper (Mac Studio)
@@ -133,16 +133,16 @@ Skill wrapper (Mac Studio) — scripts/parakeet-transcribe.sh
 ### 5.5 GPU portability (K3 — the RTX 3090 move)
 
 The service must not hardcode the GPU host. Externalize:
-- ACE-AI service host:port in skill config (`~/.hermes/state/parakeet-transcribe/config.json` → `{"service_url": "http://192.168.1.216:8923"}`).
+- ACE-AI service host:port in skill config (`$AGENT_HOME/state/parakeet-transcribe/config.json` → `{"service_url": "http://LAN-IP:8923"}`).
 - When the RTX 3090 lands: deploy the same service (systemd unit + venv) on the 3090's host, flip `service_url`, verify health, retire the ACE-AI instance. Documented as a runbook step. **No skill code changes** — just config + redeploy.
 - Note: RTX 3090 has 24GB — ample for the 0.6B model (it'll fit easily; the 96GB on the PRO 6000 is overkill for this single model, which is exactly why moving it frees that card).
 
 ### 5.6 Config & state
 
-`~/.hermes/state/parakeet-transcribe/config.json`:
+`$AGENT_HOME/state/parakeet-transcribe/config.json`:
 ```json
 {
-  "service_url": "http://192.168.1.216:8923",
+  "service_url": "http://LAN-IP:8923",
   "max_duration_s": 5400,
   "fallback_order": ["ace-ai", "mac-mlx", "whisper"]
 }
@@ -211,9 +211,9 @@ Each phase: real smoke test, then commit/push.
 - [ ] SKILL.md loadable; documents the two-Parakeet rationale + RTX 3090 future move + voice-convergence path.
 - [ ] Obsidian doc published.
 - [ ] Output JSON shape confirmed compatible with Siftly's video tier.
-- [ ] GPU host is config-driven (§5.5) — no hardcoded `192.168.1.216` in skill logic.
+- [ ] GPU host is config-driven (§5.5) — no hardcoded `LAN-IP` in skill logic.
 - [ ] **Contention test:** a sustained long transcribe does NOT degrade RAG/triton p95 latency beyond an acceptable threshold (measured, RC1).
 - [ ] **Fallback output-shape parity:** Whisper fallback emits §K9 JSON (segment-level, word=null); Siftly consumes it without error (RC4).
 - [ ] **Idle-unload verified:** GPU memory is released after the idle timeout (RC3).
-- [ ] **Bind/firewall verified:** service bound to `192.168.1.216:8923` (not 0.0.0.0); off-subnet probe refused (RC5).
+- [ ] **Bind/firewall verified:** service bound to `LAN-IP:8923` (not 0.0.0.0); off-subnet probe refused (RC5).
 - [ ] **Restart-mid-job:** in-flight job lost cleanly, caller re-enqueues, re-run is idempotent.

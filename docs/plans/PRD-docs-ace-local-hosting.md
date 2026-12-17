@@ -111,7 +111,7 @@ I4, I6, I7 are updated for the docs.ace unification. I9–I11 are new for the po
     in-process async mutex — an in-process mutex does not cover two overlapping processes during a launchd
     graceful restart).
   - (b) On a successful token response, **persists-and-VERIFIES the new refresh token to the SoT BEFORE
-    releasing the lock or serving the tap.** SoT = a **local 0600 file mirror** (`~/.hermes/state/docs-ace-x-token.json`,
+    releasing the lock or serving the tap.** SoT = a **local 0600 file mirror** (`$AGENT_HOME/state/docs-ace-x-token.json`,
     atomic temp-write+rename — a real local atomic op) as the hot path; 1Password holds the *seed* token
     and is updated best-effort as a backup (NOT the per-refresh hot path — `op item edit` is a remote
     PATCH, not atomic, and per-refresh network latency/failure is exactly the lockout vector). The local
@@ -357,7 +357,7 @@ Ships: docs-host serving `<slug>.docs.ace` over HTTPS; the `ace` publisher (with
 wildcard DNS+cert+Caddy; launchd keepalive + canary.
 - *Unit:* `ace` publisher writes the right path + returns a well-formed `<slug>.docs.ace` URL; slug is
   two words; a retry for the same doc identity REUSES the slug (D-11).
-- *E2E:* publish a real doc → `curl --resolve <slug>.docs.ace:443:192.168.1.18` returns 200 + title;
+- *E2E:* publish a real doc → `curl --resolve <slug>.docs.ace:443:LAN-IP` returns 200 + title;
   from a tailnet device too; the driver self-verify (I3) returns 200+title before printing the URL.
 - *Negative:* bogus slug → 404 (no dir listing / no other doc); path-traversal in slug rejected;
   collision mints a distinct slug.

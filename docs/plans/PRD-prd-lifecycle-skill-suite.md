@@ -90,7 +90,7 @@ orthogonal: prd-document (docs-only refresh, any time)   ·   /handoff (compact 
 
 ### 4.0 NEW skill: `prd-interview`
 
-**Path:** `~/.hermes/skills/software-development/prd-interview/SKILL.md`
+**Path:** `$AGENT_HOME/skills/software-development/prd-interview/SKILL.md`
 
 **Triggers:** "grill me", "interview me", "ask hard questions", "pressure-test this plan/design", "clarify scope/requirements", "help me figure out what I actually want" — and proactively when a request headed for `prd-authoring` is too vague to spec.
 
@@ -109,7 +109,7 @@ orthogonal: prd-document (docs-only refresh, any time)   ·   /handoff (compact 
 
 ### 4.1 NEW skill: `prd-authoring`
 
-**Path:** `~/.hermes/skills/software-development/prd-authoring/SKILL.md`
+**Path:** `$AGENT_HOME/skills/software-development/prd-authoring/SKILL.md`
 
 **Triggers:** "write a PRD", "spec this out", "draft a spec/proposal for X", "turn this into a PRD" — and proactively when Apollo is about to hand-write a spec headed for review/build.
 
@@ -145,7 +145,7 @@ Targeted edits (it already has a strong §2.6 eval bar — keep the diff surgica
 
 ### 4.3 NEW skill: `prd-closeout`
 
-**Path:** `~/.hermes/skills/software-development/prd-closeout/SKILL.md`
+**Path:** `$AGENT_HOME/skills/software-development/prd-closeout/SKILL.md`
 
 **Triggers:** "close out", "wrap up", "finalize the project/PRD", "we're done — finish it properly", and proactively when a build's acceptance criteria are met and the next action is "ship/finish."
 
@@ -170,7 +170,7 @@ Targeted edits (it already has a strong §2.6 eval bar — keep the diff surgica
 
 ### 4.4 NEW skill: `prd-document`
 
-**Path:** `~/.hermes/skills/software-development/prd-document/SKILL.md`
+**Path:** `$AGENT_HOME/skills/software-development/prd-document/SKILL.md`
 
 **Triggers:** "update the docs", "document this", "the docs are out of date", "refresh the project docs / Obsidian", "write up what we built" — when the ask is *documentation only*, not a full finish.
 
@@ -184,7 +184,7 @@ Targeted edits (it already has a strong §2.6 eval bar — keep the diff surgica
 
 ### 4.5 NEW: `/handoff` slash command
 
-**Path:** `~/.hermes/skills/software-development/handoff/` (command def + SKILL.md; invoked as `/handoff [focus]`).
+**Path:** `$AGENT_HOME/skills/software-development/handoff/` (command def + SKILL.md; invoked as `/handoff [focus]`).
 
 **What it does (adapted from mattpocock/handoff):** compacts the *current* session into a handoff document a fresh agent can pick up from.
 - **Writes to the OS temp dir** (e.g. `$TMPDIR`/`/tmp`), NOT the workspace — it's an ephemeral baton, not a project artifact. **Path-discovery + perms (RC3):** the command **prints the absolute path** of the written doc as its return value (that's how the human/next agent finds it — the path travels out-of-band via the user, not inside the doc). Write the file with **restrictive perms (0600)** since `/tmp` is world-readable on shared hosts and a handoff carries internal architecture + in-flight decisions even after redaction.
@@ -225,7 +225,7 @@ The existing swarm-planner wisdom is **retained, not discarded**: §1.1/1.2 prem
 
 ### 4.7 NEW skill: `prd-swarm-plan-review`
 
-**Path:** `~/.hermes/skills/software-development/prd-swarm-plan-review/SKILL.md`
+**Path:** `$AGENT_HOME/skills/software-development/prd-swarm-plan-review/SKILL.md`
 
 **Triggers:** "review the swarm plan", "is this plan ready to dispatch", "check the kanban slicing", and proactively between `prd-swarm-planner plan` and `load`.
 
@@ -244,7 +244,7 @@ The existing swarm-planner wisdom is **retained, not discarded**: §1.1/1.2 prem
 
 **What:** a new Hermes **profile** that serves as the dedicated **`coder` assignee** for Kanban coding tasks (L14/L19). Cloned from Apollo's config EXCEPT:
 - **Model:** `openai-codex/gpt-5.5`, reasoning effort **`xhigh`** (Ace's spec).
-- **Own gateway identity:** its OWN Discord/Telegram bot tokens (or none) — **NOT** Apollo's. Distinct profile dir `~/.hermes/profiles/daedalus/`.
+- **Own gateway identity:** its OWN Discord/Telegram bot tokens (or none) — **NOT** Apollo's. Distinct profile dir `$AGENT_HOME/profiles/daedalus/`.
 - **`dispatch_in_gateway: false`** (Apollo's `default` gateway owns the single dispatcher, per the multi-gateway doc) — Daedalus is a worker identity, not a second dispatcher.
 - **A coding-specialist SOUL** (authored fresh — see below).
 

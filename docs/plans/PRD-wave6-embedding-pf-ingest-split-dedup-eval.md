@@ -2,7 +2,7 @@
 
 **Status:** v3 (Pass-1 BLOCK → Pass-2 APPROVE-WITH-CHANGES → all 6 blockers + 5 new-defects resolved; see §8) · **APPROVED for swarm planning** · **Owner:** Apollo · **Builder:** Daedalus swarm (openai-codex/gpt-5.5 xhigh) · **Reviewer:** Opus-4-8
 **Repo:** `~/Projects/siftly-ace` → `Kyzcreig/siftly-ace` · **Date:** 2026-06-13
-**Source research:** Athena deep-research report `~/.hermes/profiles/athena/home/research/siftly-ingest-score/REPORT.md` (published <https://eager-echo-rbde.here.now/>), every load-bearing claim re-verified against live code below.
+**Source research:** Athena deep-research report `$AGENT_HOME/profiles/athena/home/research/siftly-ingest-score/REPORT.md` (published <https://eager-echo-rbde.here.now/>), every load-bearing claim re-verified against live code below.
 
 ---
 
@@ -20,12 +20,12 @@ These are confirmed against the actual code/state, not the PRDs. The swarm must 
 ### 1.2 The personal-fit helper (`scripts/pf-score.py`) — THE central finding
 - **It does NOT use embeddings.** Affinity is keyword/alias overlap:
   `affinity = 0.42·topic_score + 0.28·author_score + 0.18·format_score − 0.18·downrank_score (+0.08 X-source prior)` (`pf-score.py:231-236`), with topics matched via a hand-written `TOPIC_ALIASES` dict (`:30-38`) and `topic_terms()` token intersection (`:149-217`).
-- `raw = clamp(-1,+1, affinity − PF_BASELINE)`; `delta = raw × PF_WEIGHT`. Defaults `PF_WEIGHT=30` (`:24`), `PF_BASELINE=0.18` (`:25`), read from `~/.hermes/state/x-bookmarks/brief-config.json` or `PF_WEIGHT`/`PF_BASELINE` env.
+- `raw = clamp(-1,+1, affinity − PF_BASELINE)`; `delta = raw × PF_WEIGHT`. Defaults `PF_WEIGHT=30` (`:24`), `PF_BASELINE=0.18` (`:25`), read from `$AGENT_HOME/state/x-bookmarks/brief-config.json` or `PF_WEIGHT`/`PF_BASELINE` env.
 - Always exits 0; any error → `{ok:false, base_score_only:true}` sentinel (fail-safe — load-bearing briefs never crash on it). **Keep this contract.**
 - The **3,574-item embedded corpus** (text-embedding-3-small, 1536-dim) in sqlite-vec is used for *search* (`src/lib/vec.ts`) but **never for scoring brief candidates.** This is the gap Wave 6 closes.
 
 ### 1.3 Brief wiring (live crons)
-- `pf-score.py` is invoked via `scripts/pf-audit.py` (timeout wrapper + durable proof artifact) from BOTH `~/.hermes/state/cron/morning-digest/prompt.md` (~line 234) and `~/.hermes/state/cron/x-feed-brief/prompt.md` (~line 82). Wrapper always exits 0; re-emits pf-score JSON or a base-score-only sentinel.
+- `pf-score.py` is invoked via `scripts/pf-audit.py` (timeout wrapper + durable proof artifact) from BOTH `$AGENT_HOME/state/cron/morning-digest/prompt.md` (~line 234) and `$AGENT_HOME/state/cron/x-feed-brief/prompt.md` (~line 82). Wrapper always exits 0; re-emits pf-score JSON or a base-score-only sentinel.
 - **Editing those `prompt.md` files is a Hard-Config action** → requires Ace diff+confirm+backup. The swarm MUST NOT touch them; prompt changes are a gated main-agent step (§7).
 
 ### 1.4 Ingest today (verified from `morning-digest/prompt.md`)
@@ -104,7 +104,7 @@ Once A1 is live and the eval (§3.5) can score it, train a nightly logistic-regr
 
 ### 3.4 Cross-brief dedup
 A **shared seen store** so a story can't appear in both briefs the same PT day. **Concrete design (resolves Pass-1 Blocker #3 — NO JSON fork):**
-- **Storage = a dedicated sqlite table** `cross_brief_seen(pt_day TEXT, url_canon_hash TEXT, title_minhash TEXT, brief TEXT, surfaced_at TEXT, PRIMARY KEY(pt_day, url_canon_hash))` — NOT a JSON file. (A JSON file read-modify-written by two crons = last-writer-wins clobber.) **It lives in its OWN dedicated sqlite file (e.g. `~/.hermes/state/x-bookmarks/cross-brief-seen.db`), NOT `prisma/dev.db`** — the vec store loads the vec0 extension into `prisma/dev.db` (VERIFIED: `resolveDatabasePath` defaults to `prisma/dev.db`), so creating the dedup table there would force its migration to open a vec0-extension-dependent schema. Separate file = the dedup migration never touches vec0 (resolves Pass-2 New-Defect #4).
+- **Storage = a dedicated sqlite table** `cross_brief_seen(pt_day TEXT, url_canon_hash TEXT, title_minhash TEXT, brief TEXT, surfaced_at TEXT, PRIMARY KEY(pt_day, url_canon_hash))` — NOT a JSON file. (A JSON file read-modify-written by two crons = last-writer-wins clobber.) **It lives in its OWN dedicated sqlite file (e.g. `$AGENT_HOME/state/x-bookmarks/cross-brief-seen.db`), NOT `prisma/dev.db`** — the vec store loads the vec0 extension into `prisma/dev.db` (VERIFIED: `resolveDatabasePath` defaults to `prisma/dev.db`), so creating the dedup table there would force its migration to open a vec0-extension-dependent schema. Separate file = the dedup migration never touches vec0 (resolves Pass-2 New-Defect #4).
 - **Atomic upsert under a transaction** (`INSERT … ON CONFLICT … ` in a `BEGIN IMMEDIATE`), so the second brief of the day reliably reads the first's writes. Define read-then-write ordering: a brief queries `WHERE pt_day=? AND url_canon_hash=?` (and a MinHash bucket scan) BEFORE selecting, then upserts its kept items.
 - **Bounded:** TTL/eviction drops rows older than **N=3 PT-days** each run, so a legitimately re-surfacing story isn't suppressed forever and the store can't grow unbounded.
 - **Canonicalization (precise):** lowercase host, strip `www.`, force https scheme for hashing, drop fragment, strip tracking params (`utm_*`, `fbclid`, `gclid`, `ref`, `ref_src`, `s=…` on x.com), collapse trailing slash. Stage 1 = exact hash of the canonical URL. Stage 2 = title MinHash/SimHash near-dup (Jaccard ~0.7–0.85). Stage 3 (optional, later) = embedding-cosine headline cluster — **note: the ~0.92–0.95 threshold assumes a COSINE space; if the vec store is L2 (see §3.1), normalize first or convert — do not apply a cosine threshold to raw L2 distance.**
@@ -164,7 +164,7 @@ A **shared seen store** so a story can't appear in both briefs the same PT day. 
 ---
 
 ## 7. Hard-Config / Gated Steps (NOT swarm work)
-- Any edit to `~/.hermes/state/cron/morning-digest/prompt.md` or `x-feed-brief/prompt.md` (wiring dedup, trimming searches, the pf merge instructions) → Apollo shows Ace the exact diff, backs up, confirms, applies, verifies. Gated.
+- Any edit to `$AGENT_HOME/state/cron/morning-digest/prompt.md` or `x-feed-brief/prompt.md` (wiring dedup, trimming searches, the pf merge instructions) → Apollo shows Ace the exact diff, backs up, confirms, applies, verifies. Gated.
 - Promoting A1 from shadow → live (changing what the brief actually posts) → gated, after ≥3 clean shadow runs Ace reviews.
 - No launchd/cron schedule changes by the swarm.
 

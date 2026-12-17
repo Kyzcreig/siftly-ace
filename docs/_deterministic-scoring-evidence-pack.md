@@ -2,11 +2,11 @@
 
 ## Current SHIPPED scorer: scripts/select_digest.py (key functions, lines 60-300)
 ```python
-DIGEST_DIR = os.path.expanduser("~/.hermes/state/cron/morning-digest")
+DIGEST_DIR = os.path.expanduser("$AGENT_HOME/state/cron/morning-digest")
 DEFAULT_IN = os.path.join(DIGEST_DIR, "_last_run_debug.json")
 DEFAULT_OUT = os.path.join(DIGEST_DIR, "_render_input.json")
-THOUGHT_LEADERS_FILE = os.path.expanduser("~/.hermes/digest/thought-leaders.txt")
-TRACKED_PROJECTS_FILE = os.path.expanduser("~/.hermes/digest/tracked-projects.txt")
+THOUGHT_LEADERS_FILE = os.path.expanduser("$AGENT_HOME/digest/thought-leaders.txt")
+TRACKED_PROJECTS_FILE = os.path.expanduser("$AGENT_HOME/digest/tracked-projects.txt")
 
 # ── Gates / boost config (mirror prompt.md Step 5/6) ─────────────────────────
 TOP_GATE = 83
@@ -205,4 +205,4 @@ Final score = min(100, max(0, raw + boosts)), then apply caps.
 - DB: prisma/dev.db 3,553 rows fully enriched/embedded/vision-tagged.
 - The model currently emits base_score (0-100) in prose; spec moves it to enum LABELS only.
 - thought-leaders.txt / tracked-projects.txt are the author-tier lists.
-- Cutover edits ~/.hermes/state/cron/morning-digest/prompt.md = a Hard-Config-Rules surface (diff→backup→approve).
+- Cutover edits $AGENT_HOME/state/cron/morning-digest/prompt.md = a Hard-Config-Rules surface (diff→backup→approve).

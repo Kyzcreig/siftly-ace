@@ -65,8 +65,8 @@ Both pipe every raw response through the SAME `xsearch_gather` adapter, which ow
 - **Union `citations` + `inline_citations`** — top-level `citations` is EMPTY on live calls;
   reading it alone rejects 100% of real rows.
 
-The x-feed follow list (`~/.hermes/digest/xfeed-follows.txt`, 362 handles) is refreshed weekly
-from X's own `/2/users/:id/following` by `~/.hermes/scripts/refresh_xfeed_follows.py` (cron
+The x-feed follow list (`$AGENT_HOME/digest/xfeed-follows.txt`, 362 handles) is refreshed weekly
+from X's own `/2/users/:id/following` by `$AGENT_HOME/scripts/refresh_xfeed_follows.py` (cron
 `7d67c85b3b74`, Mon 05:40). It was previously DERIVED from paid corpora and was missing **142
 followed accounts** that simply hadn't posted in the sample window. Full doctrine: skill
 **`xsearch-percall-row-ceiling`**.
@@ -75,7 +75,7 @@ followed accounts** that simply hadn't posted in the sample window. Full doctrin
 `score_digest.py`, env-overridable via `LOW_REACH_FLOOR`; `gold_set_eval.py` pins it to 5 because
 the gold corpus was labeled at the old floor. Still a down-rank, never a discard.
 
-**Test-running a brief:** `~/.hermes/scripts/brief-testrun.sh morning-digest [--background|--dry-run]`
+**Test-running a brief:** `$AGENT_HOME/scripts/brief-testrun.sh morning-digest [--background|--dry-run]`
 — it handles the `--wait` requirement (without it `hermes cron run` forks and orphans), the PT day
 lock, and seen-list restore. Full doctrine: Obsidian [[Morning Digest System — System Overview]] +
 [[X Data Sourcing — Paid API vs Grok x_search]].
@@ -85,7 +85,7 @@ Both briefs (`morning-digest`, `x-feed-brief`) run the SAME deterministic engine
 - **Personal-fit is LIVE in `PF_AFFINITY_MODE=fused`** (shipped 2026-06-20, Ace-accepted 2026-06-21). `fused_delta = (keyword_delta + (embed_delta − pool_mean_embed))/2` — equal-weight blend of the keyword overlap scorer and the sqlite-vec embed scorer; centering cancels embed's ~+10.6 miscalibration. Code: `pf-score.py` `apply_fused_affinity()` + `affinity_mode="fused"`; `pf-audit.py` provisions the embed env for fused. Clamped to ±12 by `pf_points`/`PF_CAP`.
 - **Kill-switch unchanged:** `PF_WEIGHT=0` in `brief-config.json` → base-score-only no-op. `pf-audit.py` fail-safes to base on any pf hiccup.
 - **Cross-brief dedup (fixed 2026-06-21):** x-feed Step 2 now ALSO reads `morning-digest/ai-news-seen.json` so a tweet morning posts at 03:45 can't reappear in x-feed at 03:56. (Was one-directional before — the @emollick dup.)
-- **A/B scaffolding RETIRED (2026-06-21):** crons `siftly-pf-preview`/`siftly-pf-gate-eval`/`siftly-fused-checkin`/`wave6-embed-shadow-watch`/`siftly-coercion-gate-watch` removed (scripts in `~/.hermes/scripts/retired/`). KEEP `siftly-gatherer-silentblock-watch` + its gatherer-probe feeder (trimmed `wave6-output-shadow-watch`). `prompt.md.bak.*-pre-fused` kept 1 wk then prune.
+- **A/B scaffolding RETIRED (2026-06-21):** crons `siftly-pf-preview`/`siftly-pf-gate-eval`/`siftly-fused-checkin`/`wave6-embed-shadow-watch`/`siftly-coercion-gate-watch` removed (scripts in `$AGENT_HOME/scripts/retired/`). KEEP `siftly-gatherer-silentblock-watch` + its gatherer-probe feeder (trimmed `wave6-output-shadow-watch`). `prompt.md.bak.*-pre-fused` kept 1 wk then prune.
 - Full as-built pipeline + the 36-cell BASE table + safety rails: Obsidian `AI/Ace X Knowledge Base — System Overview.md` § "Ranking — the complete pipeline".
 
 ## Overview synthesis section — LIVE (2026-06-22)
@@ -103,7 +103,7 @@ Both briefs now open with a **half-page "what's going on" synthesis** above the 
 
 
 ## Incremental ingest EARLY-STOP — DONE (2026-06-15), live-verified
-The daily incremental no longer re-scans a fixed window every run. PRD: `~/.hermes/plans/siftly-incremental-early-stop/PRD-incremental-early-stop.md` (Opus 2-pass APPROVED).
+The daily incremental no longer re-scans a fixed window every run. PRD: `$AGENT_HOME/plans/siftly-incremental-early-stop/PRD-incremental-early-stop.md` (Opus 2-pass APPROVED).
 - **Core (`lib/xurl-ingest.ts` `fetchSourcePages`):** optional `knownTweetIds` probe + `earlyStopK` (default 3). Incremental stops paginating a source after **K consecutive already-known tweets** (newest→oldest ⇒ frontier passed). Collects the whole page before stopping (new items above the known run kept). Backfill (`resumeFromCursor:true`) NEVER early-stops (I2). Fail-open: a probe throw → full walk + `IngestResult.earlyStopError` + WARN (I7).
 - **Wiring (`lib/incremental-early-stop.ts` + `scripts/ingest.ts`):** the incremental CLI branch builds a Prisma `knownTweetIds` over the shared `Bookmark` table (both sources, `tweetId @unique`) and decides per run: **kill-switch** (`SIFTLY_INCREMENTAL_EARLY_STOP=0`) > **safety-net** (full walk every `SIFTLY_INCREMENTAL_FULLWALK_EVERY_DAYS`, default 7, wall-clock via new `IngestState.lastFullWalkAt`) > early-stop on. `IngestResult.fullWalkReason` disambiguates a deliberate full walk from a probe failure (D-9).
   - **🔴 CADENCE-RESET BUGFIX (2026-06-26):** the safety-net originally stamped `lastFullWalkAt` ONLY when a source reached the ABSOLUTE frontier (`nextCursor === null`, Opus B1). But the daily job runs `--max-pages 5` against a corpus of 2,740 bookmarks / 913 likes — a safety-net walk can NEVER exhaust in 5 pages, so `lastFullWalkAt` froze (it sat at 6/15 for ~11 runs) and the full walk re-fired EVERY night (~950 reads for ~18 new). Fix: `scripts/ingest.ts` now stamps EVERY source whose budgeted safety-net sweep **completed cleanly** (ran to its page budget or exhausted), excluding only credit-depleted/interrupted walks. The "did it hit the absolute frontier" signal still lives in `perSource[s].nextCursor` for backfill logic; it's just no longer the gate for cadence reset. Live state was stamped to now so early-stop re-engaged immediately. **Why it shipped broken:** the bug was in the ORIGINAL feature commit `2d0c3da`, not a later regression — the B1 review finding (sound for backfill recovery) was over-applied to the daily bounded sweep. It hid for ~11 days because the heartbeat said "✅ OK" the whole time.
@@ -132,7 +132,7 @@ The daily incremental no longer re-scans a fixed window every run. PRD: `~/.herm
 ## Wave 2 — DONE (2026-06-07), commit e18feeb (pushed to Kyzcreig/siftly-ace main)
 - T2 enrichment+video, T3 embeddings+sqlite-vec hybrid search, T4 Obsidian export — 3 parallel Daedalus workers on frozen T1 schema, each 2-pass senior Opus diff-review.
 - Real seam verified: ingest→enrich→export on 5 live dev.db bookmarks → 11 Obsidian notes, idempotent re-export (content-hash). Project suite 54/54, tsc clean.
-- Reviews: docs/reviews/T{2,3,4}-pass1-opus.md. Opus review proxy that works: http://100.92.54.25:18801/anthropic (local :18801 was weekly-429'd).
+- Reviews: docs/reviews/T{2,3,4}-pass1-opus.md. Opus review proxy that works: http://TAILNET-IP:18801/anthropic (local :18801 was weekly-429'd).
 - NOT yet live-verified: T3 embed hop needs an OpenAI (or ACE-AI OpenAI-compatible) embedding key in project env. Unit tests 5/5 only.
 - Remaining MEDIUM follow-ups: kanban triage task t_4a0ccc83 (drain retry/atomicity, vec0 KNN query + real sqlite-vec test, index idempotency + filename collision hash).
 
@@ -184,7 +184,7 @@ Verification: `embed --limit 5 --force` → `vec=sqlite-vec`; known-item query "
 - BEARER: siftly-ace app-only bearer is in 1Password (item n32tdp5kpvb7i4pga2thzatqwy field bearer_token, len 118, verified HTTP 200 on /2/usage/tweets). Registered into xurl: `xurl --app siftly-ace auth app --bearer-token <...>`. Credit guard default path now works: checkCreditFloor({}) -> ok=true remaining=1993834.
 - LIVE BUG FIXED: /2/usage/tweets returns project_cap/project_usage as JSON STRINGS not numbers; numberValue now coerces numeric strings (else guard fail-closed on real payload). Regression test with string shape.
 - STRUCTURAL GUARD (Ace ask): IngestOptions.resumeFromCursor is now REQUIRED — tsc fails on any ingest entrypoint that doesn't choose resume(backfill)/top(incremental). Proven: deleting the flag from ingest.ts breaks `tsc --noEmit`. tsc is in CI => bug class can't reach main.
-- with-secrets.sh now bootstraps OP_SERVICE_ACCOUNT_TOKEN from ~/.hermes/.env under launchd's sparse env (verified via env -i). Cron can auth at 5:30am.
+- with-secrets.sh now bootstraps OP_SERVICE_ACCOUNT_TOKEN from $AGENT_HOME/.env under launchd's sparse env (verified via env -i). Cron can auth at 5:30am.
 - CRON LOADED: ~/Library/LaunchAgents/ai.siftly.daily-ingest.plist (launchctl load OK, 5:30am, RunAtLoad false).
 - CRASH-SAFE BACKFILL: discovered the engine collected all pages in memory and upserted only at the end, so a 429-exhausted throw lost everything. Now non-402 fetch errors return partial pages + XurlInterruptedEvent; caller upserts + persists cursor; re-run resumes. Regression test added.
 - CORPUS (D5 discovered via --dry): ~99 bookmarks + ~3531 likes = ~3630 reads (~$18 backfill, well under 2M cap). Bookmarks backfilled (99 created). LIKES endpoint is rate-limited at 75 req/15min — exhausted by testing; resume scheduled after window reset.
@@ -223,7 +223,7 @@ Verification: `embed --limit 5 --force` → `vec=sqlite-vec`; known-item query "
 - Renderer owns: `**N.**` numbering, grade emoji/letter (`grade_for`), source suffix, `<url>` wrapping, per-LINE Discord markdown escaping (`esc` — handles multi-line verbatim tweets so a leading `1.`/`-`/`#` on any line can't open a list/header), and posting via `notify.py` (list-args, no shell mangling; notify.py chunks).
 - Input contract: `_render_input.json` `{date_label?, ts?, selected:[…], also:[…], footer, empty_note?}`. Item shapes: tweet `{source:"X", authorHandle, tweet_text, likes?, retweets?, score, url}`; story `{source, title, summary?, hn_points?, hn_comments?, score, url}`. Legacy `line` and `title+summary` X items still render.
 - CLI: `--in/--out`, `--post --target <ch>`, `--selftest` (37/37). Cron calls it in Step 7; the model only emits JSON now.
-- Prompt (`~/.hermes/state/cron/morning-digest/prompt.md`, config-class, backed up `*.bak-*-pre-srcaware-scoring`): Step 7 emits the source-aware schema; Step 5 got CALIBRATION ANCHORS + FORCED DISTRIBUTION (≤2 items ≥90, ≤1 ==100 — fixes the everything-scores-100 inflation) + engagement-bait/reply-fragment HARD-DISCARD.
+- Prompt (`$AGENT_HOME/state/cron/morning-digest/prompt.md`, config-class, backed up `*.bak-*-pre-srcaware-scoring`): Step 7 emits the source-aware schema; Step 5 got CALIBRATION ANCHORS + FORCED DISTRIBUTION (≤2 items ≥90, ≤1 ==100 — fixes the everything-scores-100 inflation) + engagement-bait/reply-fragment HARD-DISCARD.
 - Live-verified 2026-06-10: scores spread 91/90/89/89/89/89/87 (2≥90, 0×100), tweets verbatim, story headline+summary, no markdown bleed, 107/157 discarded.
 - KNOWN FOLLOW-UP (not rendering/scoring): selection still picks multiple near-duplicate tweets about ONE event from tiny no-engagement accounts — needs event-level dedup + engagement as a quality/tiebreak signal in Step 4/6. Judgment-heavy; left for Ace's call.
 
@@ -246,7 +246,7 @@ Fixes the "one event eats the digest" bug (5 near-identical 0-like "Anthropic sh
 - Pipeline is now: model scores rubric+pf -> Step 6.5 debug dump (now carries verbatim `tweet_text`+`event_key`) -> Step 6.7 `select_digest.py` (owns boost+selection) -> Step 7 `render_digest.py --post` (owns render). Model's own `selected`/`final_score` are IGNORED for posting — only `all_scored` matters.
 - Off-topic gate = blocklist {news, news-and-politics, politics} on `signals.topic_hits`; empty topics = off-topic (loses TL boost). Tracked-project boost is NOT topic-gated.
 - Self-tests in `--selftest` include an e2e replay of the 2026-06-10 incident pool (asserts not-all-elon, bare frags discarded, good builder content surfaces).
-- Prompt backup: `~/.hermes/state/cron/morning-digest/prompt.md.bak-20260610-142605-pre-select-guard`.
+- Prompt backup: `$AGENT_HOME/state/cron/morning-digest/prompt.md.bak-20260610-142605-pre-select-guard`.
 
 ### Update (same day) — guard is the SINGLE selection authority + dedup hardening
 Wiring select_digest.py surfaced 3 follow-on bugs, all fixed in commit f793969:
@@ -278,9 +278,9 @@ Fix (select_digest.py `low_reach_cap`): an X post from a NON-thought-leader hand
 
 ### Wave 6 P1 — output-feature STAGING (2026-06-14, commit a3f9e8f)
 - The output-CHANGING half (cross-brief dedup, MMR diversity, discovery gatherers) was NOT wired into the briefs at cutover — they alter the posted SET, so same discipline as `embed`: shadow/validate before live-wire.
-- **`scripts/output_shadow.ts`** — OFFLINE read-only harness over both briefs' real run dumps (morning-digest posted set = `_render_input.json`; x-feed = `selected_top_ids`+`quick_hits_ids` from `_last_run_scored.json`). Uses the REAL modules (cross-brief-dedup, diversity-rerank, surfaced-provenance) — NOT reimplementations. Reports cross-brief would-suppress dedups + within-posted MMR author-cap drops/reorders (scoring-basis-clean floor; pool-replacement deferred to live wiring) + starts the saw-didn't-save clock. Idempotent via atomic O_EXCL artifact claim (no provenance double-log, even under concurrent runs). Artifacts → `~/.hermes/state/x-bookmarks/output-shadow/`, 14d TTL.
-- **`scripts/gatherer_probe.ts`** — live reddit+github-trending inflow probe; volume + net-new vs today's briefs (cross-deduped). **FINDING: reddit JSON = HTTP 403 from this host (datacenter-IP block) — needs auth/UA before wiring; github-trending healthy ~14 net-new/run.** Artifacts → `~/.hermes/state/x-bookmarks/gatherer-probe/`.
-- **`wave6-output-shadow-watch`** cron (no_agent, daily 9am, id d8ff8fbce6b1, `~/.hermes/scripts/wave6-output-shadow-watch.py`) drives harness+probe daily + reports staging-readiness once ≥3 runs/brief. Silent until then.
+- **`scripts/output_shadow.ts`** — OFFLINE read-only harness over both briefs' real run dumps (morning-digest posted set = `_render_input.json`; x-feed = `selected_top_ids`+`quick_hits_ids` from `_last_run_scored.json`). Uses the REAL modules (cross-brief-dedup, diversity-rerank, surfaced-provenance) — NOT reimplementations. Reports cross-brief would-suppress dedups + within-posted MMR author-cap drops/reorders (scoring-basis-clean floor; pool-replacement deferred to live wiring) + starts the saw-didn't-save clock. Idempotent via atomic O_EXCL artifact claim (no provenance double-log, even under concurrent runs). Artifacts → `$AGENT_HOME/state/x-bookmarks/output-shadow/`, 14d TTL.
+- **`scripts/gatherer_probe.ts`** — live reddit+github-trending inflow probe; volume + net-new vs today's briefs (cross-deduped). **FINDING: reddit JSON = HTTP 403 from this host (datacenter-IP block) — needs auth/UA before wiring; github-trending healthy ~14 net-new/run.** Artifacts → `$AGENT_HOME/state/x-bookmarks/gatherer-probe/`.
+- **`wave6-output-shadow-watch`** cron (no_agent, daily 9am, id d8ff8fbce6b1, `$AGENT_HOME/scripts/wave6-output-shadow-watch.py`) drives harness+probe daily + reports staging-readiness once ≥3 runs/brief. Silent until then.
 - Tests: `scripts/__tests__/output-shadow.test.ts` (10). `npm run verify` exit 0 (TS 221/py 42/e2e 10/gold 4/4); `verify:live` exit 0 with vec0 armed. `docs/eval/surfaced-items/` is gitignored (runtime provenance state).
 - **Hardening discovery (2026-06-14, commit 8f01117):** adversarial concurrency found a real TOCTOU race — the original artifact-exists `statSync` idempotency check let N concurrent `output_shadow` runs all append surfaced-provenance (4 runs would have logged 12 records for 3 items; live 3-run test produced 51 instead of 17). Fixed with atomic O_EXCL artifact claim (`flag: 'wx'`); only the claim-winner writes provenance/log/artifact, losers recompute+print but touch no durable state. Added hermetic env overrides (`OUTPUT_SHADOW_ARTIFACT_DIR`, `OUTPUT_SHADOW_PROVENANCE_DIR`) and RED-proven subprocess tests.
 - **OUTSTANDING gated live-wire:** the single `prompt.md` edit (per brief) that wires dedup+MMR+gatherers waits on staging evidence + Ace sign-off (+ reddit 403 fix). Back up `.bak` first; rollback = restore `.bak`.
@@ -289,7 +289,7 @@ Fix (select_digest.py `low_reach_cap`): an X post from a NON-thought-leader hand
 - ROOT CAUSE: Reddit's "Responsible Builder Policy" (Nov 2025) CLOSED self-service API access — personal "script" apps don't qualify, the prefs/apps create-form rejects with the policy link (Ace hit it). Anon .json reads 403 from datacenter IPs. The earlier app-only-OAuth fix (f4af53a) was a DEAD END (no creds obtainable) — reverted/superseded.
 - FIX (SHIPPED): `scripts/gather/reddit.ts` now reads PUBLIC RSS `/r/<sub>/hot.rss` (Atom), regex-parsed (no new dep, github-trending house style). Same `RedditCandidate` shape. authorHandle normalized to canonical `u/<name>`. Engagement = honest zeros (RSS has no metrics — NOT fabricated). Sequential + delay + bounded 429 retry (honors Retry-After); empty-feed vs truncated-feed distinct warns; never throws. Parser hardened (Opus diff-review): alternate/comments-link selection, CDATA strip, source-author anchoring.
 - ALL Reddit cred plumbing removed (with-secrets.sh, .env.example) — no creds anywhere.
-- MULTI-SUB SOLVED via egress-lane round-robin (commit pending, docs/reviews/reddit-rss-live-proof.md). CORRECTION: Mac Studio is NOT datacenter — egresses Charter/Spectrum residential (68.185.70.45). Reddit per-IP RSS budget ≈1 fetch/window on ANY single IP. Fix: `lanes` option round-robins subs across independent residential IPs (Spectrum direct + Starlink SOCKS 192.168.1.217:1080), dep-free curl --socks5-hostname transport. Live: 2 subs across 2 lanes -> 20 candidates, both 200, zero 429. CLI: --lane '' --lane socks5://host:port (repeatable). MacBook-Pro `cell` lane NOT needed. github-trending stays resilient (~14 net-new/run).
+- MULTI-SUB SOLVED via egress-lane round-robin (commit pending, docs/reviews/reddit-rss-live-proof.md). CORRECTION: Mac Studio is NOT datacenter — egresses Charter/Spectrum residential (WAN-IP). Reddit per-IP RSS budget ≈1 fetch/window on ANY single IP. Fix: `lanes` option round-robins subs across independent residential IPs (Spectrum direct + Starlink SOCKS LAN-IP:1080), dep-free curl --socks5-hostname transport. Live: 2 subs across 2 lanes -> 20 candidates, both 200, zero 429. CLI: --lane '' --lane socks5://host:port (repeatable). MacBook-Pro `cell` lane NOT needed. github-trending stays resilient (~14 net-new/run).
 - NOT wired into any live brief (grep-confirmed). PRD `docs/plans/PRD-reddit-rss-pivot.md` (v3, Opus 2-pass cleared). Wiring is a separate future PRD; HANDOFF invariant: that PRD must add a "reddit fetched==0 for N days" warn.
 
 ## Long ("note") tweet full text — react-tweet caps at 280 (2026-06-24)

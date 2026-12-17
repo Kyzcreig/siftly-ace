@@ -5,7 +5,7 @@
 **Author:** Apollo
 **Owner:** Apollo
 **Type:** Hermes skill (wraps `html-share`)
-**Location:** `~/.hermes/skills/software-development/prd-share/`
+**Location:** `$AGENT_HOME/skills/software-development/prd-share/`
 
 ---
 
@@ -97,7 +97,7 @@ Stale-pruning needs a stable key so re-sharing the *same* PRD replaces its gist,
 
 **Moved/renamed doc (resolves OQ1):** if a PRD is moved, its slug changes, so the old gist orphans (no auto-prune). Acceptable for v1. A `prd-share --forget <doc.md>` subcommand (deletes the recorded gist + state entry) is a documented future add, not v1 scope.
 
-State file: `~/.hermes/state/prd-share/shared.json`:
+State file: `$AGENT_HOME/state/prd-share/shared.json`:
 
 ```json
 {

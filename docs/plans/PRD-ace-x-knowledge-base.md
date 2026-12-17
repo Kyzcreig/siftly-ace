@@ -232,7 +232,7 @@ X posts with video are a real gap: Siftly's vision step only sees the **thumbnai
 | V2 — frame sampling | sample N frames, vision-analyze | `ffmpeg` + vision | medium | only when V1 transcript is empty/near-silent (silent memes, b-roll) |
 
 **Rules:**
-- **Transcription is a COMPOSABLE skill, not inline.** A standalone `parakeet-transcribe` skill (specced separately) owns "audio/video → transcript." Siftly's video tier is a thin caller. Primary backend: **NVIDIA Parakeet (`parakeet-tdt-0.6b-v3`) on ACE-AI** (`192.168.1.216`, RTX PRO 6000 96GB — ~10x faster + more accurate than Whisper). Fallback: **`parakeet-mlx` on the Mac Studio** when ACE-AI is unreachable; Whisper as last resort. Backend is provider-swappable.
+- **Transcription is a COMPOSABLE skill, not inline.** A standalone `parakeet-transcribe` skill (specced separately) owns "audio/video → transcript." Siftly's video tier is a thin caller. Primary backend: **NVIDIA Parakeet (`parakeet-tdt-0.6b-v3`) on ACE-AI** (`LAN-IP`, RTX PRO 6000 96GB — ~10x faster + more accurate than Whisper). Fallback: **`parakeet-mlx` on the Mac Studio** when ACE-AI is unreachable; Whisper as last resort. Backend is provider-swappable.
 - **yt-dlp on X:** supports X/Twitter natively; rewrite `x.com`→`twitter.com` in the URL before download (known reliability quirk). Protected/age-gated → fall back to V0+V2.
 - **Local + free.** Audio is **transient** — extract → transcribe → discard. We store only `videoTranscript` text (joins the embedding composite + FTS5).
 - **Non-blocking.** Video transcription does **NOT** run inside the 5:30am daily cron's 20-min budget. New videos enter a **persistent transcription queue** (`scripts/video-queue.py`, backed by a `VideoQueue` table/JSONL so it survives reboot and is idempotent — never double-transcribes a `tweetId`). Drained by a **separate low-priority cron** (e.g. hourly, off-peak) that processes a bounded number of items per run; a podcast-length clip can never blow the brief window.
@@ -292,7 +292,7 @@ media_types: [photo]
 ### 5.7 Preference model (D2, D3, D12)
 
 `scripts/profile.ts` → reads full corpus → writes:
-- `~/.hermes/state/x-bookmarks/preference-profile.json` (machine-readable, consumed by briefs)
+- `$AGENT_HOME/state/x-bookmarks/preference-profile.json` (machine-readable, consumed by briefs)
 - `Content/X Bookmarks/Ace Bookmark Preference Profile.md` (human-readable, Obsidian)
 
 **Six signals (from handoff, reconciled with non-goals):**
@@ -345,11 +345,11 @@ personal_fit_delta: +12.6
 final_score: 96.6
 pf_signals: {author_affinity: high, topic: agent-workflows, similar_bookmarks: 3}
 ```
-This is how we *see* whether personal-fit helps or creates an echo chamber. Dial `PF_WEIGHT` from a config file (`~/.hermes/state/x-bookmarks/brief-config.json`) — no code change.
+This is how we *see* whether personal-fit helps or creates an echo chamber. Dial `PF_WEIGHT` from a config file (`$AGENT_HOME/state/x-bookmarks/brief-config.json`) — no code change.
 
 **Integration points:**
-- `~/.hermes/state/cron/x-feed-brief/prompt.md` Step 5 → add personal-fit after base score; new "Step 4.5: load preference profile + corpus query helper."
-- `~/.hermes/state/cron/morning-digest/prompt.md` → same layer (its candidates summarized → embedded → matched).
+- `$AGENT_HOME/state/cron/x-feed-brief/prompt.md` Step 5 → add personal-fit after base score; new "Step 4.5: load preference profile + corpus query helper."
+- `$AGENT_HOME/state/cron/morning-digest/prompt.md` → same layer (its candidates summarized → embedded → matched).
 - A helper script the brief crons call: `scripts/pf-score.py <candidates.json>` → returns per-item pf signals (so the LLM cron doesn't do vector math itself; cheap + deterministic).
 
 **Live-brief safety (Blockers 3 & 4 — non-negotiable):**
@@ -365,7 +365,7 @@ This is how we *see* whether personal-fit helps or creates an echo chamber. Dial
 `scripts/feedback.py` (runs in daily cron, after ingestion):
 - Read recent brief archives (`Content/X Feed Brief/*.md`, `Content/Morning Digest/*` **if archived — see below**) → extract surfaced tweet IDs + dates.
 - Cross-reference against the bookmark corpus: a brief-surfaced tweet later found in bookmarks = **positive**; surfaced but never saved after N days = **weak negative**.
-- Write to `~/.hermes/state/x-bookmarks/feedback.jsonl` → feeds the contrast set on next profile rebuild (subject to the §5.7 circularity guard).
+- Write to `$AGENT_HOME/state/x-bookmarks/feedback.jsonl` → feeds the contrast set on next profile rebuild (subject to the §5.7 circularity guard).
 
 **morning-digest archive (Required Change 2 / Q3):** x-feed-brief archives a parseable per-item file; morning-digest may NOT. Phase 1 verifies. The feedback loop **degrades cleanly**: it parses whatever archives exist, skips unparseable/missing sources with a logged note, and never crashes the cron over a missing morning-digest archive. (If morning-digest has no parseable archive, a tiny archive-write step can be added to it as a separate, optional change — not a blocker for the rest of the system.)
 
@@ -430,12 +430,12 @@ Each phase ends with a **smoke test** (real input, verify output), then commit +
 
 **Full teardown / rollback (Required Change 5 — complete list):**
 1. **Prompt patches:** `git revert` (or restore `prompt.md.bak-*`) for both `x-feed-brief` and `morning-digest` prompt.md → briefs return to pre-project behavior. (Or instant: set `PF_WEIGHT=0`.)
-2. **brief-config.json:** delete `~/.hermes/state/x-bookmarks/brief-config.json` → defaults/no-op.
+2. **brief-config.json:** delete `$AGENT_HOME/state/x-bookmarks/brief-config.json` → defaults/no-op.
 3. **Cron:** `hermes cron remove <id>` (or unload the launchd job) → no more ingestion.
 4. **OAuth2 token:** `xurl auth apps remove siftly-ace` → revoke the dedicated app's token. (Briefs' `forge` app untouched throughout.)
 5. **DB:** restore/delete `~/Projects/siftly-ace/prisma/siftly.db`.
 6. **Obsidian:** delete `Content/X Bookmarks/`.
-7. **State:** delete `~/.hermes/state/x-bookmarks/`.
+7. **State:** delete `$AGENT_HOME/state/x-bookmarks/`.
 Each step is independent; partial rollback (e.g. just disable brief integration via kill-switch, keep search) is supported.
 
 ---

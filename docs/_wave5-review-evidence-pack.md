@@ -1,14 +1,14 @@
 # Wave 5 Review — Evidence Pack (ground truth; trust this)
 
 ## x-feed-brief prompt Step 1 (the timeline pull — currently inline, no cache)
-File: ~/.hermes/state/cron/x-feed-brief/prompt.md (lines 12-48)
+File: $AGENT_HOME/state/cron/x-feed-brief/prompt.md (lines 12-48)
 - Paginates GET /2/users/56282605/timelines/reverse_chronological?max_results=100 (+pagination_token) until oldest tweet < SINCE(24h) or PAGE>=MAX_PAGES(20).
 - Cost note in-prompt: "~1,300 tweets/day => ~13 pages, ~$6.50/run at $0.005/read. HARD CAP 20 pages."
 - Then 3x: xurl --auth app '/2/tweets/search/recent?query=...&max_results=20...'
 - NO cache read/write anywhere. run-*/responses.jsonl is an incidental agent debug dump (no script reads it back).
 
 ## morning-digest prompt (X portion — search-only, cheap)
-File: ~/.hermes/state/cron/morning-digest/prompt.md (lines ~138-170)
+File: $AGENT_HOME/state/cron/morning-digest/prompt.md (lines ~138-170)
 - Uses direct bearer curl to /2/tweets/search/recent (max_results 10-100). No reverse_chronological timeline sweep.
 
 ## pf-score.py output shape (already shipped, commit 375ca87)
@@ -45,4 +45,4 @@ File: app/ai-search/page.tsx
 ## Project conventions
 - npm run verify = typecheck + lint(--max-warnings 14) + vitest + e2e. Python tests: scripts/__tests__/pf_score_test.py run by path.
 - Secrets via scripts/with-secrets.sh (1Password). Launchd PATH stripped -> use npx tsx / absolute paths.
-- Config-class: never edit ~/.hermes/state/cron/*/prompt.md without diff+.bak+Ace approval (G-W5-1, G-W5-2).
+- Config-class: never edit $AGENT_HOME/state/cron/*/prompt.md without diff+.bak+Ace approval (G-W5-1, G-W5-2).

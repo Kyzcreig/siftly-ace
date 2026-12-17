@@ -34,13 +34,13 @@ The Siftly-Ace knowledge base is built and live (3,547 items, embedded, tag-cove
 | `#alerts` = `1480528231286181948` | loud failures (Ace) |
 | `#logs` = `1480525090331561984` | topic "Automated: HA events, new devices, errors" — success heartbeats (Ace) |
 | `notify.py` supports explicit channel | `--target <channel_id>` overrides Discord channel (notify.py:249, `_send` target arg) |
-| Brief prompts are git-tracked | `~/.hermes/state/cron/` is a git repo (HEAD `97b33d2`) → versioning/rollback feasible |
+| Brief prompts are git-tracked | `$AGENT_HOME/state/cron/` is a git repo (HEAD `97b33d2`) → versioning/rollback feasible |
 | Preference model NOT built | no `scripts/profile.ts`, no `scripts/pf-score.py` in repo |
 | Quote data is present | `referenced_tweets` type `quoted` + `entities.tweetType` already stored in `rawJson` |
 | `react-tweet` fits our stack | v3.3.1, MIT, **Next.js 16 compatible** (our version), no API key, renders quoted tweets natively, RSC-compatible; needs caching to avoid syndication-API IP rate-limit |
-| Parakeet pool is LIVE (3 backends) | health-checked: ACE-AI `192.168.1.216:8923` (loaded), ACE-MEDIA `192.168.1.78:8923` (ok), Mac MLX `127.0.0.1:8924` (loaded). Least-inflight dispatcher `src/asr_pool.py` exists in youtube-notebooklm; `PARAKEET_URL` pins one call |
+| Parakeet pool is LIVE (3 backends) | health-checked: ACE-AI `LAN-IP:8923` (loaded), ACE-MEDIA `LAN-IP:8923` (ok), Mac MLX `127.0.0.1:8924` (loaded). Least-inflight dispatcher `src/asr_pool.py` exists in youtube-notebooklm; `PARAKEET_URL` pins one call |
 | ASR is NOT the drain bottleneck | parakeet skill: 5090 does 30-min audio in 14.2s (126× realtime); **download/acquisition I/O is the bottleneck** → parallelize downloads, keep `max_inflight=1` per card |
-| Web app binds all interfaces | `next dev` listens `*:3000`; reachable `http://mac-studio-m3u:3000` (Tailscale 100.112.250.39) |
+| Web app binds all interfaces | `next dev` listens `*:3000`; reachable `http://mac-studio-m3u:3000` (Tailscale TAILNET-IP) |
 | Credit budget is a non-issue | cap 2,000,000/period; daily ingest ~380 reads + briefs ~40k/mo ≈ <3% of cap |
 
 ---
@@ -96,7 +96,7 @@ The Siftly-Ace knowledge base is built and live (3,547 items, embedded, tag-cove
 **Outcome:** the corpus measurably re-ranks brief candidates toward Ace's actual saves, with a kill-switch and zero risk to the load-bearing briefs.
 
 **4a. Preference model — `scripts/profile.ts`**
-- Reads full corpus → writes `~/.hermes/state/x-bookmarks/preference-profile.json` + `Content/X Bookmarks/Ace Bookmark Preference Profile.md` (Obsidian).
+- Reads full corpus → writes `$AGENT_HOME/state/x-bookmarks/preference-profile.json` + `Content/X Bookmarks/Ace Bookmark Preference Profile.md` (Obsidian).
 - Signals (PRD v5 §5.7): topic affinity (from tags + context-annotation tags + embedding clusters), source/author affinity (**bookmark 1.0 / like 0.3 — now correct post 104→2635 fix**), format affinity (factual flags only), negative/contrast set, with the **circularity guard** (brief-surfaced-then-saved items tagged `origin: brief-surfaced`, excluded from affinity reinforcement). Novelty calibration disabled with a logged note (no `saved_at` per premise-gate).
 - Output the JSON shape in v5 §5.7.
 
@@ -107,10 +107,10 @@ The Siftly-Ace knowledge base is built and live (3,547 items, embedded, tag-cove
 **4c. Brief prompt integration (CONFIG-CLASS — diff + approval + backup + dry-run)**
 - `x-feed-brief/prompt.md`: add "Step 4.5 — load preference profile + call `pf-score.py`"; fold `final = base + personal_fit_raw × PF_WEIGHT` (default 30). Audit frontmatter records base/raw/delta/final/pf_signals per item.
 - `morning-digest/prompt.md`: same layer.
-- Config knob `~/.hermes/state/x-bookmarks/brief-config.json` (`PF_WEIGHT`), no code change to tune.
+- Config knob `$AGENT_HOME/state/x-bookmarks/brief-config.json` (`PF_WEIGHT`), no code change to tune.
 - **Safety (v5 §5.8, non-negotiable):** git-commit prompt files + timestamped `.bak` before edit.
 - **Kill-switch = conditional ABSENCE, not zero-weight (Blocker 1 fix).** The personal-fit block (Step 4.5 + the scoring fold) is injected via a **templated include that renders EMPTY when `PF_WEIGHT=0`** — so at `PF_WEIGHT=0` the rendered `prompt.md` is **literally byte-identical to the pre-Wave-4 prompt** (no "load profile / call pf-score" instructions in the token stream at all). The kill-switch test asserts byte-equality of the **rendered prompt file** against the committed pre-Wave-4 baseline, NOT just zeroed score arithmetic — because added instructions change LLM output even at weight 0.
-- **Dry-run isolation (Blocker 2 fix).** Dry-runs operate on a **copy** of the prompt, never the live file. Ordering invariant (enforced by Apollo, stated in §6): **(a)** the live `ai.*` brief cron is disabled (`launchctl bootout`) for the dry-run window OR the edited prompt is kept UNCOMMITTED to the `~/.hermes/state/cron/` git repo until approved; **(b)** no scheduled cron may fire against an edited-but-unproven prompt; **(c)** promote order = dry-run on copy → diff actual **brief output TEXT** (not just numeric deltas) → Ace review → commit to cron repo → verify next live run. **≥3 dry-runs** (`DRY_RUN=1` → produce output, do NOT post/seen-write) before go-live.
+- **Dry-run isolation (Blocker 2 fix).** Dry-runs operate on a **copy** of the prompt, never the live file. Ordering invariant (enforced by Apollo, stated in §6): **(a)** the live `ai.*` brief cron is disabled (`launchctl bootout`) for the dry-run window OR the edited prompt is kept UNCOMMITTED to the `$AGENT_HOME/state/cron/` git repo until approved; **(b)** no scheduled cron may fire against an edited-but-unproven prompt; **(c)** promote order = dry-run on copy → diff actual **brief output TEXT** (not just numeric deltas) → Ace review → commit to cron repo → verify next live run. **≥3 dry-runs** (`DRY_RUN=1` → produce output, do NOT post/seen-write) before go-live.
 
 **4d. Feedback loop (additive)**
 - Local tweet-ID matching: brief-surfaced item later bookmarked/liked = positive (tagged distinctly per circularity guard); surfaced-but-never-saved = weak negative **only after a 14-day grace window** (OQ7 — without `saved_at`, "never saved" is bounded by a 14-day lookback so recent surfaced items aren't prematurely penalized). **Double-count guard (Product lens):** an item that is both brief-surfaced AND organically saved counts ONCE — the `origin: brief-surfaced` tag wins and excludes it from organic affinity reinforcement (per the circularity guard), so it can't be tallied as both a feedback-positive and an organic-affinity-positive. Feeds contrast set on next `profile.ts` run.
@@ -121,7 +121,7 @@ The Siftly-Ace knowledge base is built and live (3,547 items, embedded, tag-cove
 - **Kill-switch test:** `PF_WEIGHT=0` → scoring path byte-identical to unpatched (golden-file diff).
 - **Dry-run gate (with Ace):** ≥3 dry-runs, patched-vs-unpatched diffs reviewed; audit frontmatter present.
 - Prompt rollback: `.bak` + git revert restores pre-Wave-4 brief behavior.
-**Write scope:** `scripts/profile.ts` (new), `scripts/pf-score.py` (new), `scripts/__tests__/profile*.test.ts`, `scripts/__tests__/pf-score*.{test.ts,py}`, `~/.hermes/state/x-bookmarks/brief-config.json` (new). **Prompt edits (`x-feed-brief/prompt.md`, `morning-digest/prompt.md`) are MAIN-AGENT/Apollo-only under config-gate — NOT a worker write scope.**
+**Write scope:** `scripts/profile.ts` (new), `scripts/pf-score.py` (new), `scripts/__tests__/profile*.test.ts`, `scripts/__tests__/pf-score*.{test.ts,py}`, `$AGENT_HOME/state/x-bookmarks/brief-config.json` (new). **Prompt edits (`x-feed-brief/prompt.md`, `morning-digest/prompt.md`) are MAIN-AGENT/Apollo-only under config-gate — NOT a worker write scope.**
 
 ### Phase 5 — Pooled + parallel video drain
 **Outcome:** the drain uses the live 3-backend Parakeet pool and parallel downloads; multi-hour tail → ~2h or better.

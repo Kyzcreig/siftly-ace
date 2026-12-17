@@ -18,7 +18,7 @@ to the shadow's `author_cap_drop`). Non-authored rows (HN/smol stories, no handl
 are never capped.
 
 - General default cap = 2 (`DEFAULT_AUTHOR_CAP`).
-- Per-handle overrides in `~/.hermes/digest/author-caps.txt` ("handle N" per line).
+- Per-handle overrides in `$AGENT_HOME/digest/author-caps.txt` ("handle N" per line).
   Ace's call: `emollick 1`.
 - Kill-switch: env `SIFTLY_AUTHOR_CAP=0` → no-op (mirrors PF_WEIGHT=0).
 - Audit: `select_digest` one-line audit now prints `author_cap=N`; `select_shadow`
@@ -59,11 +59,11 @@ DOC-ONLY notes (so future edits know the cap exists), backed up:
 READY heartbeats to Ace's Discord (success-noise → violates alert hygiene). Both now
 SILENT on healthy: embed-shadow speaks only on OVER TOLERANCE; output-shadow keeps
 running its harness (feeds the G2 gatherer-probe watchdog + accrues evidence) but no
-longer prints the daily status. Scripts live in `~/.hermes/scripts/` (not this repo).
+longer prints the daily status. Scripts live in `$AGENT_HOME/scripts/` (not this repo).
 
 ## Rollback
 - Behavior: `SIFTLY_AUTHOR_CAP=0` (instant no-op) or `git revert` this commit.
-- Tuning (no code): edit `~/.hermes/digest/author-caps.txt`.
+- Tuning (no code): edit `$AGENT_HOME/digest/author-caps.txt`.
 - Prompts: restore the two `.bak-g3-author-cap-*` backups.
 
 ## Verify next runs

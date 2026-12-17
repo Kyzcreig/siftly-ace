@@ -131,7 +131,7 @@ Evidence (all on real bookmark data):
 - When positives are filtered to genuinely actionable saves (model `content_type` ∈ {launch, benchmark, tutorial, field_report, analysis} ∧ on_topic≠off), they score **median 66**, and the scorer separates them from BOTH politics/meme bookmarks (AUC 0.951) AND from Ace's own opinion-saves (AUC 0.968) — near-perfect.
 - This means the scorer **correctly** ranks Ace's opinion/hot-take bookmarks low — which is desired (the digest is for actionable content; tuning to score opinions high would re-introduce the inflation we just removed).
 
-**pf finding (separate, real):** pf_delta is slightly NEGATIVE on productive bookmarks because the pf preference-profile (`~/.hermes/state/x-bookmarks/preference-profile.json`) is built from the WHOLE corpus (politics-heavy: top author @elonmusk 260 saves, top topics include politics/finance). The pf model reflects "everything Ace saves," not "what belongs in a productive digest." This is a pf-profile calibration issue, independent of the base-table scoring.
+**pf finding (separate, real):** pf_delta is slightly NEGATIVE on productive bookmarks because the pf preference-profile (`$AGENT_HOME/state/x-bookmarks/preference-profile.json`) is built from the WHOLE corpus (politics-heavy: top author @elonmusk 260 saves, top topics include politics/finance). The pf model reflects "everything Ace saves," not "what belongs in a productive digest." This is a pf-profile calibration issue, independent of the base-table scoring.
 
 ### Revised recommendation
 1. **Do NOT re-fit the base table to the contaminated set.** It scores actionable content correctly.

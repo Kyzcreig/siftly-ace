@@ -8,7 +8,7 @@ base_score 84 + boost 8 = 92; personal_fit_delta only +4.17 -> final 88. So the 
 the LLM rubric scoring crypto as on_topic:core/actionable_now (84), NOT the PF model (+4).
 
 ## Two fixes (both reversible)
-1. PRIMARY — `~/.hermes/state/cron/morning-digest/prompt.md` Step 3 hard-discard list (CONFIG, a
+1. PRIMARY — `$AGENT_HOME/state/cron/morning-digest/prompt.md` Step 3 hard-discard list (CONFIG, a
    G1-class edit; backed up `prompt.md.bak-crypto-discard-20260614-052538`):
    added a crypto/web3/blockchain/token/exchange/DeFi/NFT hard-discard with a narrow carve-out
    for (a) genuine AI<->crypto crossover where the AI angle is the story, (b) security incidents
@@ -29,7 +29,7 @@ Audit (only the prompt was at risk; code layers were already clean):
   alias has no crypto/token terms. NO change needed.
 - `scripts/profile.ts` EXCLUDED_TOPICS — excludes crypto/web3/blockchain/defi/nft, NO bare `token`.
   NO change needed.
-- `~/.hermes/state/cron/morning-digest/prompt.md` — the ONE real risk. Fixed (CONFIG, G1-class;
+- `$AGENT_HOME/state/cron/morning-digest/prompt.md` — the ONE real risk. Fixed (CONFIG, G1-class;
   backup `prompt.md.bak-g1-crypto-token-disambig-20260614-145858`):
   `tokens, coins` -> `crypto tokens/coins`; `token launches` -> `coin/token launches`;
   `trading` -> `crypto trading`; added explicit disambiguation: "token" alone is NOT a crypto

@@ -1,6 +1,6 @@
 # G1 GATE — dry-run evidence (APPLIED 2026-06-14, post-approval)
 
-Backup: `~/.hermes/state/cron/morning-digest/prompt.md.bak-g1-reddit-github-20260614-042849`
+Backup: `$AGENT_HOME/state/cron/morning-digest/prompt.md.bak-g1-reddit-github-20260614-042849`
 Edits applied: gather_reddit + gather_github blocks, per-source seen-lists (reddit/github-brief-seen.json
 seeded `[]`), perf counters RCT/GCT, "ALL SIX" language, both summary cards. +47 lines. Step 0 / Step 6.5
 post-pipeline BYTE-IDENTICAL to backup (one-post invariant untouched).
@@ -44,7 +44,7 @@ First real end-to-end run with Reddit+github competing for posted slots.
   (🛑 already ran today) — the anti-double-post guard working under a real race.
 
 ## G2 — INSTALLED + tested
-- `~/.hermes/scripts/siftly-gatherer-silentblock-watch.py` (repo copy + 7 tests in docs/gates/).
+- `$AGENT_HOME/scripts/siftly-gatherer-silentblock-watch.py` (repo copy + 7 tests in docs/gates/).
 - cron `756794b1d652`, daily 9:30am (after 9am probe) → #alerts (1480528231286181948).
 - Alerts on: aggregate-zero N=3 consecutive run-days (rotation-aware), stale probe (>2d), schema drift.
 - Silent on healthy. 7/7 tests pass. OQ-2 N=3 default (env-tunable SIFTLY_SILENTBLOCK_N).

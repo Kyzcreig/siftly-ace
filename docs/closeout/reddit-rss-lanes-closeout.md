@@ -23,13 +23,13 @@ mis-diagnosis corrected).
 ## Remaining work (deferred to the future live-wiring PRD)
 - Wire gatherers into the daily brief prompt (gated `prompt.md` edit, Ace approval + ≥3 shadow runs).
 - "reddit `fetched`==0 for N days" warn (handoff invariant).
-- When wiring with lanes: ensure the Starlink SOCKS proxy (`192.168.1.217:1080`) is up at cron time, or
+- When wiring with lanes: ensure the Starlink SOCKS proxy (`LAN-IP:1080`) is up at cron time, or
   the lane degrades to `[]`+warn for its subs (graceful). Optionally preflight via `lanectl test`.
 - Cosmetic: the proxy-down warn echoes the full curl argv (incl. the UA URL) — harmless, could be
   trimmed if log noise matters.
 
 ## DISCOVERIES
-- **The Mac Studio egresses Charter/Spectrum residential (`68.185.70.45`), NOT a datacenter IP.** My
+- **The Mac Studio egresses Charter/Spectrum residential (`WAN-IP`), NOT a datacenter IP.** My
   earlier "datacenter-IP" framing was a wrong carryover from the `.json` 403 analysis. The ≈1-fetch/
   window RSS limit is Reddit's normal per-IP budget on *any* single IP. Lesson: don't reuse a
   diagnosis label across a different endpoint without re-checking.
@@ -39,4 +39,4 @@ mis-diagnosis corrected).
   `--socks5-hostname` transport shelled out per proxied lane; native fetch for the direct lane. Keeps
   the no-new-dep invariant while still supporting proxied egress.
 - **House lanes live in `~/Projects/youtube-notebooklm/lanes/`** (`egress-lanes.json` + `lanectl.sh`):
-  spectrum (direct) + starlink (`socks5://192.168.1.217:1080`, already up) + nick + cell (MacBook tether).
+  spectrum (direct) + starlink (`socks5://LAN-IP:1080`, already up) + nick + cell (MacBook tether).

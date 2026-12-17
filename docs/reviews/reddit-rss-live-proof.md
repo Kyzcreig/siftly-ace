@@ -40,7 +40,7 @@ nothing threw.**
 **Recommended cadence (recorded per CR-1, not guessed):** the inter-sub `delayMs` is NOT the
 effective control — code default `DEFAULT_DELAY_MS=2500` is fine for politeness but does not buy a
 second 200. The durable multi-sub path is a **residential egress lane** for Reddit RSS (see
-`egress-lanes` skill — the macbook-pro-2021 lane `207.212.61.97` is residential and would not hit the
+`egress-lanes` skill — the macbook-pro-2021 lane `WAN-IP` is residential and would not hit the
 datacenter throttle). Scoped as a documented limitation + handoff to the live-wiring PRD; NOT built
 here (this PRD restores the gatherer, it does not wire it).
 
@@ -65,25 +65,25 @@ fetch/window → multi-sub needs a residential egress lane — is documented and
 ## CORRECTION + multi-sub SOLVED via egress lanes (2026-06-14, later same day)
 
 **Mis-diagnosis corrected:** the "datacenter IP" framing above was WRONG. The Mac Studio egresses via
-Charter/**Spectrum residential** (`68.185.70.45`), not a datacenter. The ≈1-fetch/window limit is
+Charter/**Spectrum residential** (`WAN-IP`), not a datacenter. The ≈1-fetch/window limit is
 Reddit's normal per-IP RSS budget on *any* single IP — not a datacenter penalty.
 
 **Fix built (Ace's call — use the house lanes, not the MacBook Pro):** `gatherRedditPosts` gained a
 `lanes` option that round-robins subreddits across independent residential egress IPs, dep-free
 (curl `--socks5-hostname` transport; native fetch for the direct lane). Lanes available:
-- spectrum (direct WAN, `68.185.70.45`)
-- starlink (SOCKS `192.168.1.217:1080`, `98.97.137.74`, SpaceX — already up)
+- spectrum (direct WAN, `WAN-IP`)
+- starlink (SOCKS `LAN-IP:1080`, `WAN-IP`, SpaceX — already up)
 
 **Live proof of independent budgets (same instant):**
 ```
 $ curl ... reddit.com/r/MachineLearning/hot.rss      (spectrum)  -> 429  (budget spent)
-$ curl --socks5-hostname 192.168.1.217:1080 ... /r/LocalLLaMA/hot.rss (starlink) -> 200, 36KB, 10 posts
+$ curl --socks5-hostname LAN-IP:1080 ... /r/LocalLLaMA/hot.rss (starlink) -> 200, 36KB, 10 posts
 ```
 
 **Live multi-sub run across both lanes:**
 ```
 $ npx tsx scripts/gather/reddit.ts --subreddit MachineLearning --subreddit LocalLLaMA \
-    --limit 10 --lane "" --lane "socks5://192.168.1.217:1080" --delay-ms 1000
+    --limit 10 --lane "" --lane "socks5://LAN-IP:1080" --delay-ms 1000
 TOTAL: 20   per-sub: {MachineLearning: 10, LocalLLaMA: 10}   warns: (none — both 200)
 ```
 

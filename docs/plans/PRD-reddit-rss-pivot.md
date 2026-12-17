@@ -238,10 +238,10 @@ get silently swapped for the fixture. So the split is **explicit and load-bearin
 - **R5 — Per-IP 429 during the daily cron window.** *Mitigation:* sequential + delay + bounded retry,
   **plus egress-lane round-robin (SOLVED multi-sub, 2026-06-14).** Correcting an earlier mis-diagnosis:
   the Mac Studio is NOT on a datacenter IP — it egresses via Charter/**Spectrum residential**
-  (`68.185.70.45`). Reddit enforces a per-IP RSS budget (≈1 fetch/rolling-window), so a single IP
+  (`WAN-IP`). Reddit enforces a per-IP RSS budget (≈1 fetch/rolling-window), so a single IP
   caps multi-sub. **Fix built + live-proven:** `lanes` option round-robins subreddits across
-  independent residential egress IPs (Spectrum direct + **Starlink** SOCKS `192.168.1.217:1080`,
-  `98.97.137.74` — already up). Live: MachineLearning via Spectrum + LocalLLaMA via Starlink →
+  independent residential egress IPs (Spectrum direct + **Starlink** SOCKS `LAN-IP:1080`,
+  `WAN-IP` — already up). Live: MachineLearning via Spectrum + LocalLLaMA via Starlink →
   **20 candidates, both 200, zero 429** simultaneously. Dep-free (curl `--socks5-hostname` transport;
   no npm proxy dep). The `cell` lane (Ace's MacBook Pro tether) is NOT needed. github-trending remains
   the resilient source regardless.
