@@ -29,7 +29,7 @@ Four gaps Ace identified after Wave 4 went live:
 
 ## 2. Ground Truth (live-verified 2026-06-08)
 
-- **x-feed-brief pull** (`~/.hermes/state/cron/x-feed-brief/prompt.md` Step 1): inline `xurl` loop paginating `/2/users/56282605/timelines/reverse_chronological?max_results=100` until `created_at` crosses a 24h `SINCE` boundary or 20-page ceiling. Prompt's own cost note: "~1,300 tweets/day → ~13 pages, ~$6.50/run at $0.005/read." Plus 3 `search/recent` calls (20 each ≈ $0.30).
+- **x-feed-brief pull** (`$AGENT_HOME/state/cron/x-feed-brief/prompt.md` Step 1): inline `xurl` loop paginating `/2/users/56282605/timelines/reverse_chronological?max_results=100` until `created_at` crosses a 24h `SINCE` boundary or 20-page ceiling. Prompt's own cost note: "~1,300 tweets/day → ~13 pages, ~$6.50/run at $0.005/read." Plus 3 `search/recent` calls (20 each ≈ $0.30).
 - **No cache today.** The `run-*/responses.jsonl` files under the brief state dir are an *incidental* agent debug dump written **during** a run; **no script reads them back**, and the prompt has no "load cache" step. Only `x-brief-seen.json` persists (dedupe-by-ID for re-*posting*, not re-*paying*).
 - **morning-digest** is cheap by contrast: `search/recent` only (3 queries), **no timeline sweep**. Caching it is optional/low-value.
 - **pf-score audit gap:** prompt Step 4.5 calls `timeout 30s pf-score.py … > /tmp/<brief>-pf-score.json`; that temp file is not archived. Obsidian archive frontmatter has counts, not per-item base/fit/final.
@@ -42,7 +42,7 @@ Four gaps Ace identified after Wave 4 went live:
 
 ### 3.1 Design
 - **Extract** the inline timeline sweep from the prompt into a script: `scripts/x-feed-fetch.ts` (tsx) or `scripts/x-feed-fetch.sh`. The prompt calls the script instead of inlining `xurl` pagination. (Keeps the brief prompt thin and makes the fetch unit-testable.)
-- **Cache store:** `~/.hermes/state/cron/x-feed-brief/cache/timeline-<YYYY-MM-DD>.jsonl` plus a `meta.json` (`fetched_at`, `since`, `page_count`, `tweet_count`, `newest_id`, `oldest_id`).
+- **Cache store:** `$AGENT_HOME/state/cron/x-feed-brief/cache/timeline-<YYYY-MM-DD>.jsonl` plus a `meta.json` (`fetched_at`, `since`, `page_count`, `tweet_count`, `newest_id`, `oldest_id`).
 - **Read-through logic** (before any paid pull):
   1. If a cache file for the current logical day exists AND `now - fetched_at < TTL` (default **90 min**, env `X_FEED_CACHE_TTL_MIN`) → **reuse cached tweets, ZERO new reads.**
   2. Else if a *warm-but-stale* cache exists → **incremental top-up:** since the timeline is newest→oldest, fetch pages only until the first tweet whose `id <= meta.newest_id` (i.e. already cached), then merge + rewrite cache. Costs 1–2 pages instead of ~13.
@@ -72,8 +72,8 @@ Four gaps Ace identified after Wave 4 went live:
 
 ### 4.1 Design
 - **Persist the helper output.** After Step 4.5 calls `pf-score.py`, copy the result to a durable per-run artifact:
-  - `~/.hermes/state/x-bookmarks/pf-audit/<brief>-<YYYY-MM-DDTHHMMZ>.json` (full helper output: `ok`, `pf_weight`, `pf_baseline`, per-item `id/affinity/raw/delta/signals`).
-  - Append a one-line summary to `~/.hermes/state/x-bookmarks/pf-audit/log.jsonl`: `{ts, brief, ok, pf_weight, pf_baseline, n_items, n_positive, n_negative, fired:true|false, reason?}`.
+  - `$AGENT_HOME/state/x-bookmarks/pf-audit/<brief>-<YYYY-MM-DDTHHMMZ>.json` (full helper output: `ok`, `pf_weight`, `pf_baseline`, per-item `id/affinity/raw/delta/signals`).
+  - Append a one-line summary to `$AGENT_HOME/state/x-bookmarks/pf-audit/log.jsonl`: `{ts, brief, ok, pf_weight, pf_baseline, n_items, n_positive, n_negative, fired:true|false, reason?}`.
 - **Obsidian archive enrichment.** In the brief archive (`Content/X Feed Brief/YYYY-MM-DD.md` and the digest archive), for each **selected/posted** item add an audit line: `base_score`, `personal_fit_affinity`, `personal_fit_raw`, `personal_fit_delta`, `final_score`, top 2 signals. Add frontmatter: `personal_fit_fired: true|false`, `pf_weight`, `pf_baseline`.
 - **Explicit "fired" proof.** If the helper times out / returns `ok:false` / is skipped (`PF_WEIGHT=0`), the archive frontmatter records `personal_fit_fired: false` + reason. This closes "should have fired" → "provably did/didn't."
 - Prompts for **both** `x-feed-brief` and `morning-digest` updated symmetrically.
@@ -120,7 +120,7 @@ Yes, **once**, after the audit logging lands — that's the cheap, definitive wa
 | P3 | Feature 3 AI-search hardening + tests | Yes | none (no prompt/config) |
 | P4 | One confirming dry/live rerun of each brief; capture audit + cache-hit evidence | Apollo (main agent) | live-post awareness |
 
-**Config-class gates** (Hard Config Rules): every `~/.hermes/state/cron/*/prompt.md` edit = show diff → impact + rollback (`.bak` + revert) → Ace approval → apply → verify → report. `PF_WEIGHT=0` remains the personal-fit kill switch; `X_FEED_FRESH=1` / `--no-cache` are the cache escape hatches.
+**Config-class gates** (Hard Config Rules): every `$AGENT_HOME/state/cron/*/prompt.md` edit = show diff → impact + rollback (`.bak` + revert) → Ace approval → apply → verify → report. `PF_WEIGHT=0` remains the personal-fit kill switch; `X_FEED_FRESH=1` / `--no-cache` are the cache escape hatches.
 
 **Verification standard:** `npm run verify` green; pf-score Python tests green; independent senior diff-review of any swarmed task (don't trust worker self-reports); cache cost-savings proven by a real 2-run dry-run showing 0 reads on the second.
 
@@ -172,7 +172,7 @@ Review verdict: **BLOCK** on two real Feature-1 incremental-path bugs + day-key 
   (`ok:false` sentinel) / `empty-output` / `unparseable-output`. It always exits 0 and
   re-emits pf-score's original stdout JSON (or a `base_score_only` sentinel on
   timeout/failure), so the brief's downstream scoring is byte-for-byte unchanged.
-- **Durable artifact** `~/.hermes/state/x-bookmarks/pf-audit/<brief>-<ts>.json` —
+- **Durable artifact** `$AGENT_HOME/state/x-bookmarks/pf-audit/<brief>-<ts>.json` —
   **RC3 honored**: per-item record is `id` + `personal_fit_affinity/raw/delta` +
   **top-2 signals only**, NO raw tweet text/title/url (the Obsidian archive already
   holds the tweets). Summary line appended to `pf-audit/log.jsonl`

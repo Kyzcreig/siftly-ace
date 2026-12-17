@@ -79,3 +79,6 @@ __pycache__/
 
 # Wave 6 output-shadow runtime provenance (saw-didn't-save log is local state)
 docs/eval/surfaced-items/
+
+# python bytecode
+__pycache__/

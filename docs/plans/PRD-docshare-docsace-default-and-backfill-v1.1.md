@@ -13,7 +13,7 @@ opt-in backends) and **backfill a curated set of durable local docs** into docs.
 canonical "everything we made, in one place" archive. New durable docs then land in docs.ace natively.
 
 ## 2. Exposure decision (was the load-bearing gate; now RESOLVED)
-docs.ace binds LAN `192.168.1.18`, no per-node auth → readable by any LAN host. **Ace accepted this
+docs.ace binds LAN `LAN-IP`, no per-node auth → readable by any LAN host. **Ace accepted this
 (2026-07-05):** LAN-readable is fine for now; auth is a future add if he decides he cares. This is
 **strictly less exposed than today's default** — doc-share currently defaults to **here.now (public
 internet)**, so the flip to a LAN-only portal *reduces* exposure. Consequently the entire per-share
@@ -83,7 +83,7 @@ content-sensitivity/ack machinery from v1.2 is **removed** (nothing to gate once
     common macOS `mktemp`→`/var/folders/…` render correctly transient (RC-2) instead of getting a
     realpath key on an ephemeral path that orphans next run.
   - A caller may always override with an explicit `--doc-id` (what the briefs do via ace_publisher).
-  - `salt` = the existing docs.ace D-11 salt in `~/.hermes/var/docs-portal/` (pinned, not per-run).
+  - `salt` = the existing docs.ace D-11 salt in `$AGENT_HOME/var/docs-portal/` (pinned, not per-run).
 - **D-3 (automated-caller safety):** enumerate every automated `doc-share.sh` caller and confirm the
   flip is safe for each: `build-report.sh` bypasses doc-share's default (uses `ace_publisher.py`
   directly, INV-5) — unaffected; any cron/skill that calls `doc-share.sh` for an internal artifact now
@@ -107,7 +107,7 @@ content-sensitivity/ack machinery from v1.2 is **removed** (nothing to gate once
   here.now + **delivered** #alerts.
 
 **6B. Curated backfill importer.**
-- `~/.hermes/var/docs-portal/backfill.py` **+ a committed copy in `deploy/docs-ace/`** (not
+- `$AGENT_HOME/var/docs-portal/backfill.py` **+ a committed copy in `deploy/docs-ace/`** (not
   single-copy-on-disk runtime): manifest (JSON `[{path,type,title,doc_id?}]`) → render MD→HTML (reuse
   `render-pretty-doc.sh`) → `ace_publisher.py` per entry → report slugs. **Idempotent, dry-run default,
   cross-path collision check.**

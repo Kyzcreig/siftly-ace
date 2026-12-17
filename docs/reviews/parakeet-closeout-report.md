@@ -9,7 +9,7 @@
 
 | # | Item | Status | Evidence |
 |---|---|---|---|
-| 1 | E2E tests exist & pass (new/changed real path) | **PASS** | `pytest test_parakeet_transcribe.py -q` → **11 passed in 37.52s** against the live ACE-AI service. Service health verified: `GET 192.168.1.216:8923/health` → `{"status":"ok","model":"nvidia/parakeet-tdt-0.6b-v3","model_loaded":true,"idle_unload_s":600}`. |
+| 1 | E2E tests exist & pass (new/changed real path) | **PASS** | `pytest test_parakeet_transcribe.py -q` → **11 passed in 37.52s** against the live ACE-AI service. Service health verified: `GET LAN-IP:8923/health` → `{"status":"ok","model":"nvidia/parakeet-tdt-0.6b-v3","model_loaded":true,"idle_unload_s":600}`. |
 | 2 | Acceptance criteria met | **PASS** | PRD criteria (transcribe X.com video, word timestamps, lazy-load/idle-unload, single-flight, server-side fetch, Whisper fallback) all covered by the 11 tests (unit + service + negative + skill-fallback). |
 | 3 | Project docs current | **PASS** | `deploy/ace-ai/tests/README.md` documents the suite; repo `README.md` (added this session) describes the service + where it runs. |
 | 4 | Obsidian overview exists & current | **PASS** | `Engineering/AI Inference Cluster/Parakeet Transcription — Fleet Architecture.html` exists. *(Closeout corrected a stale assumption that it lived under `AI/` — verification found the real path.)* |

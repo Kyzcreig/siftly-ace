@@ -1,21 +1,21 @@
 # SPEC — `x.ace` LAN nice-name for the Siftly app
 
 **Status:** ✅ LIVE (built + verified 2026-06-28) · **Author:** Apollo · **Date:** 2026-06-28
-**Host:** Mac Studio M3 Ultra = `192.168.1.18` (this box; Siftly runs here on `:3000`).
+**Host:** Mac Studio M3 Ultra = `APP-HOST-IP` (this box; Siftly runs here on `:3000`).
 **Companion runbook:** `local-dns` skill → `references/lan-nice-name-on-macos-host.md` (the proven
 macOS `.ace` frontdoor pattern — skills.ace/cron.ace/tokens.ace/… all use it).
 
 ### Build result (all ACs green)
 - Leaf cert issued (SAN `x.ace,x`, Ace Local Root CA, valid → Oct 2028); CA key scrubbed. ✓ AC-6
-- AGH rewrites `x.ace`/`x` → `192.168.1.18` (single-entry add, 91→93, 0 removed). ✓ AC-1
+- AGH rewrites `x.ace`/`x` → `APP-HOST-IP` (single-entry add, 91→93, 0 removed). ✓ AC-1
 - Caddy reverse_proxy block `https://x.ace:443 → 127.0.0.1:3000` + `:80` matcher; validate→kickstart. ✓
-- `curl https://x.ace/` → **HTTP 200 verify=0 remote=192.168.1.18**. ✓ AC-2
+- `curl https://x.ace/` → **HTTP 200 verify=0 remote=APP-HOST-IP**. ✓ AC-2
 - `http://x.ace` → **308 → https://x.ace/**. ✓ AC-3
 - Siftly app + `/ai-search` route load through the proxy (`<title>Siftly</title>`, live dashboard
   with 3,667 tweets); browser-verified. ✓ AC-4
 - All 5 existing `.ace` sites still 200 verify=0 (no regression). ✓ AC-5
 - `x.ace` auto-appears in `index.ace` (reads the live AGH rewrite list). ✓ AC-7
-- Live Caddyfile: `~/.hermes/var/skills-portal/Caddyfile`; cert: `~/.hermes/var/x-portal/certs/`.
+- Live Caddyfile: `$AGENT_HOME/var/skills-portal/Caddyfile`; cert: `$AGENT_HOME/var/x-portal/certs/`.
 
 
 
@@ -40,7 +40,7 @@ vs `siftly.ace`.)
   (skills.ace) stays green, with wholesale rollback if it regresses.
   - *Closeout proof:* after reload, all 5 existing `.ace` names return their prior HTTP code with
     `verify=0`; `skills.ace` = 200 (the primary safety gate).
-- **INV-2 (single-entry AGH rewrite — the rewrite list is ONE shared object).** Add `x.ace → 192.168.1.18`
+- **INV-2 (single-entry AGH rewrite — the rewrite list is ONE shared object).** Add `x.ace → APP-HOST-IP`
   via the single-entry `/control/rewrite/add` endpoint; never a whole-list PUT. The ~49 other rewrites
   (mostly → `.216`) must survive byte-identical.
   - *Closeout proof:* rewrite count goes +1 (or +2 with bare `x`); a diff shows 0 existing entries
@@ -62,9 +62,9 @@ vs `siftly.ace`.)
   `reverse_proxy 127.0.0.1:3000`. (Bind to `127.0.0.1` not `0.0.0.0:3000` so the proxy hop stays
   loopback; the app already listens on `*:3000`.)
 - **D-2 — Reuse the existing LaunchDaemon + Caddyfile.** Add one site block to
-  `~/.hermes/var/skills-portal/Caddyfile` + the `:80` matcher; no new daemon. Restart via
+  `$AGENT_HOME/var/skills-portal/Caddyfile` + the `:80` matcher; no new daemon. Restart via
   `sudo launchctl kickstart -k system/ai.hermes.skills-caddy` (NOT `caddy reload` — `admin off`).
-- **D-3 — New portal dir for the cert.** `~/.hermes/var/x-portal/certs/` (0700) holds `x.crt`/`x.key`
+- **D-3 — New portal dir for the cert.** `$AGENT_HOME/var/x-portal/certs/` (0700) holds `x.crt`/`x.key`
   (no `public/` needed — reverse_proxy). Mirrors the per-portal layout.
 - **D-4 — WebSocket pass-through.** Next.js dev/HMR + the app's AI-search streaming may use WebSockets;
   Caddy `reverse_proxy` handles WS upgrade automatically, but verify the live AI-search "Searching…"
@@ -75,8 +75,8 @@ vs `siftly.ace`.)
 
 ## 5. Architecture / Design
 ```
-Brave →  x.ace  → AGH rewrite (x.ace → 192.168.1.18)
-       → Caddy (skills-caddy LaunchDaemon, bind 192.168.1.18:443)
+Brave →  x.ace  → AGH rewrite (x.ace → APP-HOST-IP)
+       → Caddy (skills-caddy LaunchDaemon, bind APP-HOST-IP:443)
          https://x.ace:443 { tls x.crt x.key; reverse_proxy 127.0.0.1:3000 }
        → Siftly Next.js (node, *:3000)
 http://x.ace → Caddy :80 @ace matcher → 308 → https://x.ace
@@ -84,20 +84,22 @@ http://x.ace → Caddy :80 @ace matcher → 308 → https://x.ace
 New Caddyfile block (model — adapt from skills.ace, swap file_server→reverse_proxy):
 ```
 https://x.ace:443, https://x:443 {
-    bind 192.168.1.18
-    tls /Users/alexgierczyk/.hermes/var/x-portal/certs/x.crt /Users/alexgierczyk/.hermes/var/x-portal/certs/x.key
+    bind APP-HOST-IP
+    tls $AGENT_HOME/var/x-portal/certs/x.crt $AGENT_HOME/var/x-portal/certs/x.key
     reverse_proxy 127.0.0.1:3000
 }
 ```
+Replace `$AGENT_HOME` above with the absolute path before use: Caddy does not expand it, and a
+missing cert takes every `.ace` site down (R-1), so Phase 3's `caddy validate` must pass first.
 …plus `x.ace x` appended to the `@ace host …` list in the `http://:80` block.
 
 ## 6. Implementation Phases
 - **Phase 1 — Leaf cert.** Issue `x.crt`/`x.key` (SAN `x.ace,x`) under the Ace CA into
-  `~/.hermes/var/x-portal/certs/`; scrub the CA key; `openssl verify` → OK.
+  `$AGENT_HOME/var/x-portal/certs/`; scrub the CA key; `openssl verify` → OK.
   - *Verify:* `openssl verify -CAfile <Ace-CA> x.crt` → OK; `x509 -text` shows both SANs.
-- **Phase 2 — AGH rewrite.** Single-entry add `x.ace → 192.168.1.18` (and bare `x` if AGH accepts it;
+- **Phase 2 — AGH rewrite.** Single-entry add `x.ace → APP-HOST-IP` (and bare `x` if AGH accepts it;
   bare-name rewrites are how `skills`/`cron` resolve). Snapshot-verify the other ~49 survive.
-  - *Verify:* `dig +short x.ace @192.168.1.208` → `192.168.1.18`; rewrite count +1/+2, 0 removed.
+  - *Verify:* `dig +short x.ace @RESOLVER-IP` → `APP-HOST-IP`; rewrite count +1/+2, 0 removed.
 - **Phase 3 — Caddyfile block + `:80` matcher + reload.** Backup the Caddyfile; add the reverse_proxy
   block + the matcher token; `caddy validate`; atomic swap; `launchctl kickstart -k`.
   - *Unit:* `caddy validate --config <candidate>` → "Valid configuration".
@@ -119,7 +121,7 @@ https://x.ace:443, https://x:443 {
 ## 7. Security, Privacy, Ops, Observability
 - LAN-only; no new external exposure; no creds beyond the one-time CA-key read (scrubbed after).
 - **Rollback (seconds):** restore the backed-up Caddyfile + `launchctl kickstart -k`; delete the AGH
-  rewrite (single-entry `/control/rewrite/delete`); `rm -rf ~/.hermes/var/x-portal`. The Siftly app and
+  rewrite (single-entry `/control/rewrite/delete`); `rm -rf -- "${AGENT_HOME:?}/var/x-portal"`. The Siftly app and
   the other `.ace` names are untouched.
 - **Cert expiry:** `auto_https off` → manual leaf, 825-day validity; add to the existing `.ace`
   cert-expiry watch so it alerts <30d.
@@ -148,9 +150,9 @@ https://x.ace:443, https://x:443 {
    domain v1; flag separately if "x.ace must always be up" matters.
 
 ## 10. Acceptance Criteria
-- [ ] **AC-1.** `dig +short x.ace @192.168.1.208` → `192.168.1.18`; the other ~49 AGH rewrites survive
+- [ ] **AC-1.** `dig +short x.ace @RESOLVER-IP` → `APP-HOST-IP`; the other ~49 AGH rewrites survive
   (INV-2).
-- [ ] **AC-2.** `curl --cacert <Ace-CA> https://x.ace/` → `HTTP 200 verify=0 remote=192.168.1.18`.
+- [ ] **AC-2.** `curl --cacert <Ace-CA> https://x.ace/` → `HTTP 200 verify=0 remote=APP-HOST-IP`.
 - [ ] **AC-3.** `curl -I http://x.ace` (resolved `.18`) → 308 → `https://x.ace` (INV-5).
 - [ ] **AC-4 (the real one).** A real browser loads `https://x.ace/ai-search`, shows the trusted padlock
   (no "Not Secure"), and a live AI-search returns results (streaming works through the proxy). Evidence:
@@ -161,7 +163,7 @@ https://x.ace:443, https://x:443 {
 - [ ] **AC-7.** `x.ace` appears in `index.ace` after the nightly render; Caddy kill→respawn works.
 
 ### Verification command summary
-- `dig +short x.ace @192.168.1.208`
+- `dig +short x.ace @RESOLVER-IP`
 - `curl -s -o /dev/null -w 'HTTP %{http_code} verify=%{ssl_verify_result} remote=%{remote_ip}\n' --cacert ~/Projects/dns-block-portal/certs/Ace-Local-Root-CA.crt https://x.ace/`
-- `caddy validate --config ~/.hermes/var/skills-portal/Caddyfile --adapter caddyfile`
+- `caddy validate --config "${AGENT_HOME:?}/var/skills-portal/Caddyfile" --adapter caddyfile`
 - Browser: open `https://x.ace/ai-search`, run a search, vision-confirm padlock + results.

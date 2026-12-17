@@ -17,7 +17,7 @@
 - **Strengthen the exposure gate beyond privacy-scan** for backfill: a content-sensitivity pass (host/1P-ID/arch-mention heuristics) or an explicit per-doc human ack in the manifest. Don't let INV-2 stand in for the OQ4 decision.
 - **Pin D-4's doc_identity_key to a single deterministic rule** — the `relpath-OR-title-slug` "e.g." is a dup-card generator (same doc, two keys → two slugs, violating INV-4). Also pin the D-11 `salt` source and address rename/move → key-change → orphan card.
 - **Widen the collision check (R4)** beyond "within the manifest" — the default-flip publish path and the backfill path write the same identity-key space; only one side is checked.
-- **Version-control `ace_publisher.py` / `backfill.py`** or state the backup contract — they live in `~/.hermes/var/` (runtime dir), out of the repo, and `docs-ace.sh` "mirrors" here-now.sh (drift risk). State the doc-share.sh pre-edit backup per house discipline.
+- **Version-control `ace_publisher.py` / `backfill.py`** or state the backup contract — they live in `$AGENT_HOME/var/` (runtime dir), out of the repo, and `docs-ace.sh` "mirrors" here-now.sh (drift risk). State the doc-share.sh pre-edit backup per house discipline.
 
 ## Lens Notes (one line each)
 - **Architecture:** Two-copy backend "mirroring here-now.sh" + logic in `var/` invites contract drift; extract a shared publish contract or lint parity.

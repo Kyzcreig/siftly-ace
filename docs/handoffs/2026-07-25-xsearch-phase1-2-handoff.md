@@ -14,10 +14,10 @@
 | `scripts/__tests__/xsearch_gather_test.py` | **new** | 70 tests, one class per blocker, each paired with a RED-proof. |
 | `scripts/red_prove_xsearch.py` | **new** | Mutation harness — reverts each guard, asserts the test goes RED. |
 | `scripts/verify_morning_prompt_cutover.py` | **new** | Structural lint for the prompt cutover. |
-| `~/.hermes/state/cron/morning-digest/prompt.md` | **modified** | Phase-2 cutover (X gather → x_search). |
+| `$AGENT_HOME/state/cron/morning-digest/prompt.md` | **modified** | Phase-2 cutover (X gather → x_search). |
 | `deploy/cron-prompts/morning-digest.prompt.md` | **modified** | Repo snapshot re-synced from live. |
 
-**Backup:** `~/.hermes/state/cron/morning-digest/prompt.md.bak.20260725-205020-pre-xsearch`
+**Backup:** `$AGENT_HOME/state/cron/morning-digest/prompt.md.bak.20260725-205020-pre-xsearch`
 **Rollback:** `cp` that backup over `prompt.md`, or uncomment the preserved paid block. The paid
 `x_api_search()` path is **kept verbatim**, commented + dated, per the spec.
 

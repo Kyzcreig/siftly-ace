@@ -20,7 +20,7 @@ renderer) → `e1190fd` (x-feed note_tweet fetch) → `9c9c3ac` (morning note_tw
 | Constitution/Invariants | PASS | Deterministic engine still owns selection (model never picks); all changes are additive/fail-safe and never block a post; reddit-demotion is REDDIT-ONLY (github/HN/X byte-unchanged); footer/translate/overview all degrade to prior behavior on any error. |
 | Project docs | PASS | `AGENTS.md` — new "Brief UX & quality batch — SHIPPED 2026-06-24" section (commit `e58b8bf`, content-verified on origin). |
 | Obsidian | PASS | `Ace Place/AI/Ace X Knowledge Base — System Overview.md` — new dated batch section + status header bumped to 2026-06-24; committed to `Kyzcreig/obsidian-vault` and **content-verified on origin** (grep on remote blob = 1), re-read clean (no app clobber). |
-| Git | PASS | repo clean, `HEAD == origin/main`, no local-ahead; live prompts (`~/.hermes/state/cron/*/prompt.md`) MATCH committed `deploy/cron-prompts/` snapshots and carry `note_tweet` (the running copies). Legible commit messages with WHAT/WHY. |
+| Git | PASS | repo clean, `HEAD == origin/main`, no local-ahead; live prompts (`$AGENT_HOME/state/cron/*/prompt.md`) MATCH committed `deploy/cron-prompts/` snapshots and carry `note_tweet` (the running copies). Legible commit messages with WHAT/WHY. |
 | Memory/mem0 | PASS | DONE-marker stored naming the batch + commit range + the 7 fixes + "not pending"; no stale open *request* existed (work came via Discord, not a tracked mem0 request). |
 | Cron/alerts | PASS | both crons enabled + scheduled (`morning-digest` `33 3 * * *`, `x-feed-brief` `48 3 * * *`); fixes are in the live prompt copies the crons read. |
 | Loose ends | PASS | triaged below (1 BACKLOG-verify, 1 WONTFIX-cleanup). |
@@ -31,7 +31,7 @@ renderer) → `e1190fd` (x-feed note_tweet fetch) → `9c9c3ac` (morning note_tw
 | Loose end | Disposition | Action / trigger / reason |
 |---|---|---|
 | Overview prose **quality/length** and the translation **tag** can only be judged on a real autonomous run (I hand-wrote overview prose to run the pipeline manually; today's selected items were all-English so no live translation fired in the examples) | BACKLOG-verify | Trigger: tomorrow's 03:33/03:48 PT runs. Both are fail-safe and structurally proven (budget, label, fetch, renderer); only the *LLM-authored prose* and a *live foreign-language item* remain to eyeball. No code action — observe the first real run. |
-| 43 `prompt.md.bak.*` backups under `~/.hermes/state/cron/*/` from the day's edits | WONTFIX (now) | They're cheap rollback insurance for in-flight prompt edits; standard practice is to prune after a clean week. Not worth deleting mid-batch. Trigger to prune: one clean autonomous run. |
+| 43 `prompt.md.bak.*` backups under `$AGENT_HOME/state/cron/*/` from the day's edits | WONTFIX (now) | They're cheap rollback insurance for in-flight prompt edits; standard practice is to prune after a clean week. Not worth deleting mid-batch. Trigger to prune: one clean autonomous run. |
 
 ## DISCOVERIES
 

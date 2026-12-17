@@ -1,6 +1,6 @@
 # T3 — Wave 2 Pass-1 Senior Opus Diff-Review
 
-Endpoint: 100.92.54.25:18801/anthropic, claude-opus-4-8
+Endpoint: TAILNET-IP:18801/anthropic, claude-opus-4-8
 
 I'll review this diff carefully against the contract, looking for data-destruction, correctness bugs in the real path, and idempotency issues.
 

@@ -27,5 +27,5 @@ Service/skill tests **skip cleanly** when the dependency is unreachable (CI on t
 
 ## Prerequisites for the full suite
 
-- ACE-AI service active (`systemctl is-active parakeet-transcribe` on 192.168.1.216) **and reachable** — note the ufw rule `allow from 192.168.1.0/24 to any port 8923` must be present (the service binds to the LAN IP but ufw default-denies; without the rule the service is only reachable via SSH-localhost).
+- ACE-AI service active (`systemctl is-active parakeet-transcribe` on LAN-IP) **and reachable** — note the ufw rule `allow from LAN-SUBNET/24 to any port 8923` must be present (the service binds to the LAN IP but ufw default-denies; without the rule the service is only reachable via SSH-localhost).
 - `whisper` CLI on the Mac for the fallback test (else it skips).

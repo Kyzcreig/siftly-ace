@@ -99,7 +99,7 @@ Record findings in `AGENTS.md` and re-slice if any premise is false (skill §1.1
   - kill-switch: `PF_WEIGHT=0` → byte-identical scoring to unpatched brief.
   - failure-isolation: force `pf-score.py` to error/timeout → brief completes on base_score, logs degradation.
   - dry-run: `DRY_RUN=1` logs base/fit/final per item, **no Discord post, no seen-list write**.
-- **SAFETY BOUNDARY:** workers build + test against a COPY of the live prompt. **The main agent performs the live prompt patch, only after ≥3 clean dry-runs.** No worker edits `~/.hermes/state/cron/*/prompt.md`.
+- **SAFETY BOUNDARY:** workers build + test against a COPY of the live prompt. **The main agent performs the live prompt patch, only after ≥3 clean dry-runs.** No worker edits `$AGENT_HOME/state/cron/*/prompt.md`.
 
 ### T8 — Feedback loop + daily cron (Phase 9)
 - **Owns:** `scripts/feedback.py`, `scripts/daily.sh`, cron registration tooling

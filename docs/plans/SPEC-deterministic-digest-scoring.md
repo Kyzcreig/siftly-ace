@@ -2,7 +2,7 @@
 
 **Status:** v4 — APPROVED FOR BUILD. Three senior review passes (Pass-1 AWC: 5 blockers+6 RC; Pass-2 AWC: cap-inertia/pf-fold/missing-tables; Pass-3 delta: conditional APPROVE on 3 constant-pin/prose tighten-ups, all applied). No blockers remain.
 **Owner:** Apollo. **Repo:** `Kyzcreig/siftly-ace`. **Surface:** `morning-digest` cron (and, by extension, `x-feed-brief`).
-**Supersedes:** the Step-5 prose rubric in `~/.hermes/state/cron/morning-digest/prompt.md`.
+**Supersedes:** the Step-5 prose rubric in `$AGENT_HOME/state/cron/morning-digest/prompt.md`.
 
 ---
 
@@ -139,7 +139,7 @@ The scorer emits a per-item **breakdown** (`{base, substance_adj, engagement, au
 3. **Cutover** (config-gated, Ace approves): swap Step 6.7 to consume `score_digest.py` output; the model prompt shrinks to the label rubric. Keep the existing guards as backstops for one release.
 4. **Retire** the Step-5 prose rubric + the now-redundant guard logic once shadow data + a live week confirm parity-or-better.
 
-Each phase is reversible. **The cutover is TWO distinct Hard-Config-Rules edits** to `~/.hermes/state/cron/morning-digest/prompt.md`, each diff→backup→approve→verify: (1) the **prompt** change (Step-5 prose rubric → the bounded label rubric) and (2) the **gate-constant** change (new TOP_GATE/ALSO_GATE/distribution). Surface both diffs to Ace together but call them out as separate privileged changes (Open-Q3).
+Each phase is reversible. **The cutover is TWO distinct Hard-Config-Rules edits** to `$AGENT_HOME/state/cron/morning-digest/prompt.md`, each diff→backup→approve→verify: (1) the **prompt** change (Step-5 prose rubric → the bounded label rubric) and (2) the **gate-constant** change (new TOP_GATE/ALSO_GATE/distribution). Surface both diffs to Ace together but call them out as separate privileged changes (Open-Q3).
 
 ### 6a. Shadow gate — frozen gold set + objective comparator (makes "≥ current" measurable)
 "≥ current ranking" is only meaningful against a **pre-registered, versioned-in-repo gold set** (`docs/eval/digest-gold-set.json`): the incident pools (spam bot, @emollick, @yoheinakajima 2-like, Fable launch cluster) PLUS a sampled ~200-item window hand-labeled `known_good | known_bad | neutral` (labeling owner = Ace; Apollo pre-labels, Ace ratifies — Open-Q2). Cutover is **blocked** until, across all N shadow days:
@@ -185,7 +185,7 @@ These are the literal acceptance gates (mirrored in §7). If any fails, tune con
 ---
 
 ## 8b. Related config change — x-feed-brief back to 5 posts (Ace, 2026-06-11)
-Separate from the scoring redesign but bundled into this rollout: **reduce the X Feed Brief Top set from 10 → 5**. `~/.hermes/state/cron/x-feed-brief/prompt.md` currently says "select up to 10" in three places (Step 6 header L123, Step 6 body L124, render L210/L236/L242/L247). Change all "up to 10" / "10 → 9 → 8" references to **5**. This is a **Hard-Config-Rules edit** (diff → backup → approve → verify) — it ships with the cutover batch, NOT applied unilaterally. Rationale: 10 is too long for a daily skim; 5 keeps it high-signal. The deterministic scorer (once ported to x-feed-brief per Open-Q4) makes the top-5 cut more trustworthy.
+Separate from the scoring redesign but bundled into this rollout: **reduce the X Feed Brief Top set from 10 → 5**. `$AGENT_HOME/state/cron/x-feed-brief/prompt.md` currently says "select up to 10" in three places (Step 6 header L123, Step 6 body L124, render L210/L236/L242/L247). Change all "up to 10" / "10 → 9 → 8" references to **5**. This is a **Hard-Config-Rules edit** (diff → backup → approve → verify) — it ships with the cutover batch, NOT applied unilaterally. Rationale: 10 is too long for a daily skim; 5 keeps it high-signal. The deterministic scorer (once ported to x-feed-brief per Open-Q4) makes the top-5 cut more trustworthy.
 
 ---
 

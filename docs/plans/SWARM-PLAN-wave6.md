@@ -28,7 +28,7 @@
 - **Eval:** unit test: a 3-upvote-from-nowhere item scores below a 200-upvote item; cross-source monotonicity. (PRD §3.3)
 
 ### T3 — Cross-brief dedup lib + dedicated sqlite store
-- **Write scope:** `scripts/lib/cross-brief-dedup.ts` + its migration + `__tests__/`. NEW. Store = OWN file `~/.hermes/state/x-bookmarks/cross-brief-seen.db` (NOT prisma/dev.db).
+- **Write scope:** `scripts/lib/cross-brief-dedup.ts` + its migration + `__tests__/`. NEW. Store = OWN file `$AGENT_HOME/state/x-bookmarks/cross-brief-seen.db` (NOT prisma/dev.db).
 - **Task:** `cross_brief_seen(pt_day,url_canon_hash,title_minhash,brief,surfaced_at)` PK `(pt_day,url_canon_hash)`; atomic `BEGIN IMMEDIATE` upsert; 3-day TTL eviction; precise URL canonicalization (lowercase host, strip www/fragment/utm_*/fbclid/gclid/ref/ref_src/x.com `s=`, force https, collapse trailing slash); title MinHash.
 - **Eval:** unit tests — UTM-param variant dedupes; reworded-title near-dup (Jaccard 0.7–0.85) dedupes; **same-day-both-briefs concurrency/ordering test** (brief2 reads brief1's writes); TTL drops >3-day rows. (PRD AC#6)
 

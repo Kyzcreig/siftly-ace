@@ -8,7 +8,7 @@ APPROVE WITH CHANGES
 - **RC2 (unbounded LAN upload):** RESOLVED — K6 + §5.1/§5.2 move yt-dlp/ffmpeg **server-side** (caller sends URL); local-file POST bounded at 200MB. The wasteful Mac-fetch-then-reupload path is gone for the common case.
 - **RC3 (warm-start contradiction):** RESOLVED — K6a explicitly chooses **lazy-load + idle-unload**, removes the always-resident claim, and §2 table "can cold-start" is now consistent with it. AC adds idle-unload verification.
 - **RC4 (fallback realism + shape parity):** RESOLVED — K7/§5.4 demote `parakeet-mlx` to validated-only enhancement, make **Whisper-CLI the v1 fallback**, and specify §K9 shape parity (Whisper → segment-level, word=null). AC covers parity.
-- **RC5 (bind/firewall verification):** RESOLVED — §5.2 specifies explicit bind to `192.168.1.216:8923` (not 0.0.0.0), ufw scoped to `/24`, verified via `ss -ltnp` + off-subnet probe; port 8923 confirmed free. AC enforces it.
+- **RC5 (bind/firewall verification):** RESOLVED — §5.2 specifies explicit bind to `LAN-IP:8923` (not 0.0.0.0), ufw scoped to `/24`, verified via `ss -ltnp` + off-subnet probe; port 8923 confirmed free. AC enforces it.
 
 All five RCs genuinely addressed in design — not rubber-stamped, the fixes change the actual architecture (server-side fetch, idle-unload, single-flight), not just prose.
 
@@ -17,7 +17,7 @@ All five RCs genuinely addressed in design — not rubber-stamped, the fixes cha
 
 2. **§10 OQ1 cites an unexplained magic token.** "lower priority via `nvidia-smi` compute-mode / `CUDA_MPS` or nice the process." `CUDA_MPS` is not a real nvidia-smi/MPS concept — it reads like a hallucinated/placeholder identifier. Replace with the actual mechanism (MPS active-thread-percentage, `CUDA_MPS_ACTIVE_THREAD_PERCENTAGE`, or compute-mode EXCLUSIVE_PROCESS / nice). Don't ship a runbook pointer to a token that doesn't exist.
 
-3. **Config drift: `service_url` port mismatch with K6a idle-unload UX (cosmetic).** §5.1 still shows `POST to ACE-AI FastAPI :8923` while §5.5's config example uses `"service_url": "http://192.168.1.216:PORT"` (literal `PORT`) in one place and `:8923` in §5.6. Pick the concrete port consistently now that 8923 is confirmed free.
+3. **Config drift: `service_url` port mismatch with K6a idle-unload UX (cosmetic).** §5.1 still shows `POST to ACE-AI FastAPI :8923` while §5.5's config example uses `"service_url": "http://LAN-IP:PORT"` (literal `PORT`) in one place and `:8923` in §5.6. Pick the concrete port consistently now that 8923 is confirmed free.
 
 4. **429/queued contract underspecified (carryover, not a blocker).** §5.2 says single-flight "Returns 429/queued if busy (caller waits or retries)." With max-concurrent=1 and minutes-long jobs, a second caller could 429-loop for a long time. State the intended behavior: does the service queue-and-block (long-poll) or hard-429-and-caller-retries-with-backoff? The skill wrapper's retry/backoff isn't specified. Minor — resolve in Phase 1.
 
