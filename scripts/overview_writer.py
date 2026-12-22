@@ -200,9 +200,14 @@ Reply with ONLY the overview text between the markers, nothing else:
 <<<END>>>"""
 
 
+# The prompt carries strangers' post text, so this call gets no shell, files or web. `todo` (an in-memory list) is there
+# because the list must name a real toolset: empty means the full default set, and `hermes -z` refuses unknown names.
+TOOLSET = "todo"
+
+
 def call_model(prompt: str, provider: str, model: str, timeout: int = 300) -> str:
     r = subprocess.run(
-        ["hermes", "-z", prompt, "--provider", provider, "-m", model],
+        ["hermes", "-z", prompt, "--provider", provider, "-m", model, "-t", TOOLSET],
         capture_output=True, text=True, timeout=timeout)
     text = r.stdout or ""
     s = text.find("<<<OVERVIEW>>>")
