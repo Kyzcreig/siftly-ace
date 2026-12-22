@@ -88,7 +88,9 @@ case "$IN" in
 esac
 
 if [ "$PUBLISHER" = "ace" ] && [ -f "$ACE_PUB" ]; then
-  URL="$(DOCS_HOST_IP=192.168.1.18 /opt/homebrew/bin/python3 "$ACE_PUB" \
+  # No DOCS_HOST_IP here: the publisher knows the docs.ace host. A pinned 192.168.1.18 went stale
+  # when the Studio moved to 10.37.10.18, and every publish failed its self-check (HTTP 000).
+  URL="$(/opt/homebrew/bin/python3 "$ACE_PUB" \
           --in "$OUT" --type "$DOC_TYPE" --doc-id "$DOC_ID" --title "$TITLE" 2>>/tmp/ace-publish.err)"
   case "$URL" in
     https://*) echo "$URL"; err "published (ace): $URL"; exit 0 ;;
