@@ -61,7 +61,12 @@ else
   RENDER_CMD=("$TSX" scripts/html_report.ts --in "$IN" --out "$OUT" --title "$TITLE")
 fi
 if ! timeout 180 "${RENDER_CMD[@]}" >&2; then
-  err "html_report.ts failed"; exit 1
+  # Secrets only add translation of foreign-language posts. A secrets failure must not cost
+  # the report link, so render once more without them before giving up.
+  err "render with secrets failed; retrying without (foreign text stays untranslated)"
+  if ! timeout 180 "$TSX" scripts/html_report.ts --in "$IN" --out "$OUT" --title "$TITLE" >&2; then
+    err "html_report.ts failed"; exit 1
+  fi
 fi
 [ -s "$OUT" ] || { err "empty html output"; exit 1; }
 
