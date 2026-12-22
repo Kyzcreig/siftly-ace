@@ -61,7 +61,12 @@ else
   RENDER_CMD=("$TSX" scripts/html_report.ts --in "$IN" --out "$OUT" --title "$TITLE")
 fi
 if ! timeout 180 "${RENDER_CMD[@]}" >&2; then
-  err "html_report.ts failed"; exit 1
+  # Secrets only add translation of foreign-language posts. A secrets failure must not cost
+  # the report link, so render once more without them before giving up.
+  err "render with secrets failed; retrying without (foreign text stays untranslated)"
+  if ! timeout 180 "$TSX" scripts/html_report.ts --in "$IN" --out "$OUT" --title "$TITLE" >&2; then
+    err "html_report.ts failed"; exit 1
+  fi
 fi
 [ -s "$OUT" ] || { err "empty html output"; exit 1; }
 
@@ -83,7 +88,9 @@ case "$IN" in
 esac
 
 if [ "$PUBLISHER" = "ace" ] && [ -f "$ACE_PUB" ]; then
-  URL="$(DOCS_HOST_IP=192.168.1.18 /opt/homebrew/bin/python3 "$ACE_PUB" \
+  # No DOCS_HOST_IP here: the publisher knows the docs.ace host. A pinned 192.168.1.18 went stale
+  # when the Studio moved to 10.37.10.18, and every publish failed its self-check (HTTP 000).
+  URL="$(/opt/homebrew/bin/python3 "$ACE_PUB" \
           --in "$OUT" --type "$DOC_TYPE" --doc-id "$DOC_ID" --title "$TITLE" 2>>/tmp/ace-publish.err)"
   case "$URL" in
     https://*) echo "$URL"; err "published (ace): $URL"; exit 0 ;;

@@ -10,9 +10,7 @@
 #   scripts/with-secrets.sh npx tsx scripts/embed.ts --limit 5 --force
 #   scripts/with-secrets.sh npm run test:e2e
 #
-# Requires either:
-#   - OP_SERVICE_ACCOUNT_TOKEN in env (fleet service account; non-interactive — for cron), or
-#   - an interactive `op signin` session (for a human shell).
+# Requires ~/.hermes/scripts/op-cached-read (the fleet's 1Password reader).
 #
 # Secrets injected (1Password Engineering vault, referenced by stable item id):
 #   OPENAI_API_KEY  <- item zizaufjihwcwxk6am5rga5xpgm (`OpenAI API Key - fleet-embed-audio-nochat`, chat-walled project) field `credential`
@@ -30,31 +28,21 @@ if [[ $# -eq 0 ]]; then
   exit 64
 fi
 
-# Under launchd the environment is sparse: OP_SERVICE_ACCOUNT_TOKEN may be unset even though
-# it lives in ~/.hermes/.env. Source ONLY that one var (no secret echoed) so op can auth
-# non-interactively. Interactive shells already have it exported and skip this.
-if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" && -r "$HOME/.hermes/.env" ]]; then
-  _optok_line="$(grep -E "^OP_SERVICE_ACCOUNT_TOKEN=" "$HOME/.hermes/.env" | head -n1)"
-  if [[ -n "$_optok_line" ]]; then
-    export OP_SERVICE_ACCOUNT_TOKEN="${_optok_line#OP_SERVICE_ACCOUNT_TOKEN=}"
-  fi
-  unset _optok_line
-fi
-
-if ! command -v op >/dev/null 2>&1; then
-  echo "with-secrets.sh: 1Password CLI 'op' not found on PATH" >&2
+# Secrets are read ONLY through the fleet's op-cached-read. It calls the real `op` binary by
+# absolute path, finds the service-account token itself (no export needed, cron and launchd
+# included) and serves repeats from disk.
+#
+# This script used to pull the token line out of the agent env file and to fall back to a raw
+# `op` read. The fleet write gate reads the whole script chain of a command an agent runs and
+# refuses both, so `build-report.sh` was refused before it started on every agent-run brief
+# (2026-12-04 onward); on 2026-12-22 the morning digest posted inline because of it.
+# Do not add either back: a new secret is one more op_read line.
+OP_CACHED_READ="${OP_CACHED_READ:-$HOME/.hermes/scripts/op-cached-read}"
+if [[ ! -x "$OP_CACHED_READ" ]]; then
+  echo "with-secrets.sh: $OP_CACHED_READ not found or not executable" >&2
   exit 69
 fi
-
-# Read through the fleet's op-cached-read when present. Agent sessions (the morning-digest
-# cron runs build-report.sh from an agent turn) put an `op` shim first on PATH that REFUSES
-# raw API reads (exit 77, 2026-10-05) to protect the shared service-account bucket; that made
-# every read below fail and the HTML report fall back to inline (2026-10-06 04:20, t_0d5b3a97).
-# op-cached-read calls the real binary by absolute path and serves repeats from disk.
-OP_CACHED_READ="${OP_CACHED_READ:-$HOME/.hermes/scripts/op-cached-read}"
-op_read() {
-  if [[ -x "$OP_CACHED_READ" ]]; then "$OP_CACHED_READ" "$1"; else op read "$1"; fi
-}
+op_read() { "$OP_CACHED_READ" "$1"; }
 
 # Stable 1Password item reference. op resolves this whether driven by a service-account
 # token (cron) or an interactive session (human shell). No secret value is ever printed.
@@ -62,8 +50,7 @@ OPENAI_ITEM_REF="op://Engineering/zizaufjihwcwxk6am5rga5xpgm/credential"
 
 if ! OPENAI_API_KEY="$(op_read "$OPENAI_ITEM_REF" 2>/dev/null)"; then
   echo "with-secrets.sh: failed to read OPENAI_API_KEY from 1Password ($OPENAI_ITEM_REF)" >&2
-  echo "  - cron: ensure OP_SERVICE_ACCOUNT_TOKEN is set for this process" >&2
-  echo "  - shell: run 'op signin' first" >&2
+  echo "  - run it by hand to see why: $OP_CACHED_READ $OPENAI_ITEM_REF >/dev/null" >&2
   exit 1
 fi
 export OPENAI_API_KEY
