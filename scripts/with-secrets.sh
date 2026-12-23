@@ -14,6 +14,7 @@
 #
 # Secrets injected (1Password Engineering vault, referenced by stable item id):
 #   OPENAI_API_KEY  <- item zizaufjihwcwxk6am5rga5xpgm (`OpenAI API Key - fleet-embed-audio-nochat`, chat-walled project) field `credential`
+#   SIFTLY_EMBED_API_KEY  <- ~/.hermes/secrets/openai-elr-caller.key (embeddings door caller key, not 1Password)
 #
 # vec0 extension path: defaults to ./.local/vec0.dylib if present and not already set,
 # so the real sqlite-vec path is exercised rather than silently demoting to brute-force.
@@ -63,6 +64,21 @@ export OPENAI_API_KEY
 export SIFTLY_TRANSLATE_BASE_URL="${SIFTLY_TRANSLATE_BASE_URL:-http://127.0.0.1:18812/v1}"
 export SIFTLY_TRANSLATE_API_KEY="${SIFTLY_TRANSLATE_API_KEY:-cxpx-974e3ff1c6c9e43bb62d9dd687d7849fbdd234ff358dd770}"
 export SIFTLY_TRANSLATE_MODEL="${SIFTLY_TRANSLATE_MODEL:-gpt-5.6-terra}"
+
+# Embeddings lane: send embeddings (src/lib/search/embeddings.ts) through the fleet's
+# embeddings door instead of straight to OpenAI on the paid key. tsx scripts do not load
+# .env, so the address and caller key must be exported here. No usable key = stop: without
+# it embeddings.ts would fall back to OPENAI_API_KEY.
+export SIFTLY_EMBED_BASE_URL="${SIFTLY_EMBED_BASE_URL:-http://127.0.0.1:18829/c/siftly/v1}"
+if [[ -z "${SIFTLY_EMBED_API_KEY:-}" ]]; then
+  EMBED_KEY_FILE="$HOME/.hermes/secrets/openai-elr-caller.key"
+  SIFTLY_EMBED_API_KEY="$(tr -d '[:space:]' 2>/dev/null <"$EMBED_KEY_FILE" || true)"
+  if [[ -z "$SIFTLY_EMBED_API_KEY" ]]; then
+    echo "with-secrets.sh: embeddings door key missing or empty: $EMBED_KEY_FILE (not falling back to the paid OpenAI key)" >&2
+    exit 1
+  fi
+fi
+export SIFTLY_EMBED_API_KEY
 
 if [[ -z "${OPENAI_API_KEY:-}" ]]; then
   echo "with-secrets.sh: resolved OPENAI_API_KEY is empty" >&2
