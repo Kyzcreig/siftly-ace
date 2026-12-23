@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Text only: the stock zinc-500/600 read 3.7:1 and 2.3:1 on a zinc-900 card. This tone is 5.7:1 there and
+   4.8:1 on zinc-800. Borders and backgrounds keep the stock scale. */
+@theme {
+  --text-color-zinc-500: #92929c;
+  --text-color-zinc-600: #92929c;
+}
+
 :root {
   --background: #09090b;
   --foreground: #fafafa;
@@ -27,6 +34,8 @@ html.light {
   --color-zinc-200: #1c1c1f;
   --color-zinc-100: #09090b;
   --color-zinc-50: #f8f8f9;
+  --text-color-zinc-500: #52525b;
+  --text-color-zinc-600: #5f5f68;
 }
 
 * {

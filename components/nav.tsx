@@ -36,10 +36,20 @@ const NAV_ITEMS: NavItem[] = [
 
 const BUILDER_X = 'https://x.com/viperr'
 
-function SponsorFooter() {
+function Brand() {
   return (
-    <div className="mx-3 mt-auto mb-3 pt-3 border-t border-zinc-800/50 space-y-2">
-      {/* Builder credit */}
+    <>
+      <img src="/logo.svg" alt="" className="w-7 h-7 md:w-9 md:h-9 shrink-0" />
+      <span className="text-zinc-100 font-bold text-[17px] tracking-tight">
+        Sift<span style={{ color: '#F5A623' }}>ly</span>
+      </span>
+    </>
+  )
+}
+
+function BuilderFooter() {
+  return (
+    <div className="mx-3 mt-auto mb-3 pt-3 border-t border-zinc-800/50">
       <a
         href={BUILDER_X}
         target="_blank"
@@ -48,20 +58,6 @@ function SponsorFooter() {
       >
         <span className="text-[13px]">&#x1D54F;</span>
         <span className="text-[11px] font-medium">Built by @viperr</span>
-      </a>
-
-      {/* Sponsor spot */}
-      <a
-        href={BUILDER_X}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-zinc-800/40 border border-zinc-700/30 hover:border-zinc-600/50 hover:bg-zinc-800/60 transition-all group"
-      >
-        <div className="w-7 h-7 rounded-full bg-zinc-700/50 border border-zinc-600/30 shrink-0" />
-        <div className="flex flex-col min-w-0">
-          <span className="text-[11px] font-medium text-zinc-400 group-hover:text-zinc-300 transition-colors leading-tight">Support Siftly by sponsoring your logo here</span>
-          <span className="text-[10px] text-zinc-600 leading-tight mt-1">DM @viperr on X</span>
-        </div>
       </a>
     </div>
   )
@@ -147,7 +143,8 @@ export default function Nav() {
     // Fetch categories with counts
     fetch('/api/categories')
       .then((r) => r.json())
-      .then((d: { categories: CategoryItem[] }) => setCategories(d.categories ?? []))
+      .then((d: { categories: CategoryItem[] }) =>
+        setCategories((d.categories ?? []).filter((c) => c.bookmarkCount > 0).sort((a, b) => b.bookmarkCount - a.bookmarkCount)))
       .catch(() => {})
 
     // Poll pipeline status every 3s to show global indicator
@@ -166,16 +163,27 @@ export default function Nav() {
 
   return (
     <>
-      {/* Mobile hamburger — only below md. Fixed top-left, above content. */}
-      <button
-        type="button"
-        aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
-        aria-expanded={mobileOpen}
-        onClick={() => setMobileOpen((v) => !v)}
-        className="md:hidden fixed top-3 left-3 z-50 flex items-center justify-center w-10 h-10 rounded-lg bg-zinc-900/90 border border-zinc-800 text-zinc-300 backdrop-blur hover:bg-zinc-800 transition-colors"
-      >
-        {mobileOpen ? <X size={18} /> : <Menu size={18} />}
-      </button>
+      {/* Phone top bar — only below md. Stays above the drawer so the same button closes it. */}
+      <div className="md:hidden fixed inset-x-0 top-0 z-50 h-14 flex items-center gap-2.5 px-4 bg-zinc-950/90 backdrop-blur border-b border-zinc-800">
+        <button
+          type="button"
+          aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
+          aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen((v) => !v)}
+          className="flex items-center justify-center w-10 h-10 rounded-lg border border-zinc-700 text-zinc-300 hover:bg-zinc-800 transition-colors"
+        >
+          {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
+        <Brand />
+        <button
+          type="button"
+          onClick={() => { setMobileOpen(false); openSearch() }}
+          className="ml-auto flex items-center gap-2 h-10 px-3 rounded-lg border border-zinc-700 text-zinc-400 text-[13px] hover:bg-zinc-800 transition-colors"
+        >
+          <Search size={14} />
+          Search…
+        </button>
+      </div>
 
       {/* Backdrop — only when the mobile drawer is open. */}
       {mobileOpen && (
@@ -188,17 +196,16 @@ export default function Nav() {
 
       <aside
         className={`flex flex-col bg-zinc-900 border-r border-zinc-800/50 overflow-y-auto
-          fixed inset-y-0 left-0 z-40 w-[260px] max-w-[82vw] transform transition-transform duration-200 ease-out
+          fixed top-14 bottom-0 left-0 z-40 w-[260px] max-w-[82vw] transform transition-transform duration-200 ease-out
           ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
-          md:translate-x-0 md:static md:sticky md:top-0 md:h-screen md:w-[228px] md:max-w-none md:shrink-0 md:z-auto`}
+          md:translate-x-0 md:static md:sticky md:top-0 md:h-screen md:w-[264px] md:max-w-none md:shrink-0 md:z-auto`}
       >
 
       {/* Brand */}
       <div className="flex items-center justify-center gap-3 px-4 py-3.5 border-b border-zinc-800/50">
-        <img src="/logo.svg" alt="Siftly" className="w-9 h-9 shrink-0" />
-        <span className="text-zinc-100 font-bold text-[17px] tracking-tight">
-          Sift<span style={{ color: '#F5A623' }}>ly</span>
-        </span>
+        <div className="hidden md:flex items-center gap-3">
+          <Brand />
+        </div>
         <div className="shrink-0 flex items-center">
           <ThemeToggle />
         </div>
@@ -250,7 +257,7 @@ export default function Nav() {
               className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-all ${
                 active
                   ? 'bg-blue-500/12 text-blue-400'
-                  : 'text-zinc-500 hover:bg-zinc-800/70 hover:text-zinc-200'
+                  : 'text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-200'
               }`}
             >
               <Icon size={14} className="shrink-0" />
@@ -277,7 +284,7 @@ export default function Nav() {
               <Link
                 href="/categories"
                 onClick={(e) => e.stopPropagation()}
-                className="text-zinc-700 hover:text-zinc-400 transition-colors p-0.5 rounded"
+                className="text-zinc-500 hover:text-zinc-300 transition-colors p-0.5 rounded"
                 title="Manage categories"
               >
                 <Tag size={11} />
@@ -298,7 +305,7 @@ export default function Nav() {
                     <Link
                       key={cat.slug}
                       href={`/categories/${cat.slug}`}
-                      className={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-[13px] font-medium transition-all group ${
+                      className={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-[12.5px] font-medium transition-all group ${
                         catActive
                           ? 'bg-zinc-800 text-zinc-100'
                           : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200'
@@ -310,8 +317,8 @@ export default function Nav() {
                         style={{ color: cat.color, fill: cat.color }}
                       />
                       <span className="truncate flex-1">{cat.name}</span>
-                      <span className="text-[11px] text-zinc-600 group-hover:text-zinc-500 tabular-nums font-normal">
-                        {cat.bookmarkCount}
+                      <span className="text-[11px] text-zinc-500 tabular-nums font-normal">
+                        {cat.bookmarkCount.toLocaleString()}
                       </span>
                     </Link>
                   )
@@ -335,7 +342,7 @@ export default function Nav() {
         </div>
       )}
 
-      <SponsorFooter />
+      <BuilderFooter />
     </aside>
     </>
   )

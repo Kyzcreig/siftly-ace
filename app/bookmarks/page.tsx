@@ -74,7 +74,7 @@ function SelectMenu({
 }) {
   return (
     <Select.Root value={value || '_all'} onValueChange={(v) => onChange(v === '_all' ? '' : v)}>
-      <Select.Trigger className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 focus:outline-none focus:border-indigo-500 transition-all min-w-[120px] shrink-0">
+      <Select.Trigger className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 focus:outline-none focus:border-indigo-500 transition-all whitespace-nowrap max-lg:order-1 max-lg:flex-1 lg:min-w-[120px] lg:shrink-0">
         <Select.Value placeholder={placeholder} />
         <Select.Icon className="ml-auto">
           <ChevronDown size={12} className="text-zinc-600" />
@@ -162,7 +162,7 @@ function Pagination({
     'flex items-center justify-center w-9 h-9 rounded-xl text-sm bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:border-zinc-700 hover:bg-zinc-800 disabled:opacity-25 disabled:cursor-not-allowed transition-all'
 
   return (
-    <div className="flex items-center justify-center gap-3 mt-12">
+    <div className="flex flex-wrap items-center justify-center gap-3 mt-12">
       {/* Jump to page */}
       <div className="flex items-center gap-2">
         <span className="text-sm text-zinc-500 select-none">Jump to page</span>
@@ -288,11 +288,12 @@ function BookmarksPageInner() {
 
       {/* ── Sticky top bar ── */}
       <div className="sticky top-0 z-20 bg-zinc-950/90 backdrop-blur-lg border-b border-zinc-800/60">
-        <div className="px-6 md:px-8 py-4">
-          <div className="flex items-center gap-3">
+        <div className="px-4 md:px-8 py-4">
+          {/* Below lg two rows: search + sort, then the filters + view toggle (order-1) */}
+          <div className="flex items-center flex-wrap lg:flex-nowrap gap-2 lg:gap-3">
 
             {/* Search */}
-            <div className="relative flex-1">
+            <div className="relative flex-1 max-lg:min-w-[70%]">
               <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-600 pointer-events-none" />
               <input
                 type="text"
@@ -330,7 +331,7 @@ function BookmarksPageInner() {
             {/* Sort */}
             <button
               onClick={() => updateFilter('sort', filters.sort === 'newest' ? 'oldest' : 'newest')}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 transition-all shrink-0"
+              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 transition-all shrink-0 max-lg:self-stretch"
               title={`Sort: ${sortLabel}`}
             >
               <ArrowUpDown size={13} />
@@ -338,10 +339,10 @@ function BookmarksPageInner() {
             </button>
 
             {/* View toggle */}
-            <div className="flex items-center gap-0.5 bg-zinc-900 border border-zinc-800 rounded-xl p-1 shrink-0">
+            <div className="flex items-center gap-0.5 bg-zinc-900 border border-zinc-800 rounded-xl p-1 shrink-0 max-lg:order-1">
               <button
                 onClick={() => handleSetViewMode('grid')}
-                className={`p-1.5 rounded-lg transition-all ${
+                className={`p-2 lg:p-1.5 rounded-lg transition-all ${
                   viewMode === 'grid' ? 'bg-zinc-700 text-zinc-100' : 'text-zinc-600 hover:text-zinc-300'
                 }`}
                 aria-label="Masonry view"
@@ -350,7 +351,7 @@ function BookmarksPageInner() {
               </button>
               <button
                 onClick={() => handleSetViewMode('list')}
-                className={`p-1.5 rounded-lg transition-all ${
+                className={`p-2 lg:p-1.5 rounded-lg transition-all ${
                   viewMode === 'list' ? 'bg-zinc-700 text-zinc-100' : 'text-zinc-600 hover:text-zinc-300'
                 }`}
                 aria-label="List view"
@@ -359,7 +360,7 @@ function BookmarksPageInner() {
               </button>
               <button
                 onClick={() => handleSetViewMode('compact')}
-                className={`p-1.5 rounded-lg transition-all ${
+                className={`p-2 lg:p-1.5 rounded-lg transition-all ${
                   viewMode === 'compact' ? 'bg-zinc-700 text-zinc-100' : 'text-zinc-600 hover:text-zinc-300'
                 }`}
                 aria-label="Compact view"
@@ -412,7 +413,7 @@ function BookmarksPageInner() {
       </div>
 
       {/* ── Content ── */}
-      <div className="flex-1 px-6 md:px-8 py-6 max-w-7xl mx-auto w-full">
+      <div className="flex-1 px-4 md:px-8 py-6 max-w-7xl mx-auto w-full">
 
         {/* Results count */}
         {!loading && (
