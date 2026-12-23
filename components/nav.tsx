@@ -143,7 +143,7 @@ export default function Nav() {
     // Fetch categories with counts
     fetch('/api/categories')
       .then((r) => r.json())
-      .then((d: { categories: CategoryItem[] }) => 
+      .then((d: { categories: CategoryItem[] }) =>
         setCategories((d.categories ?? []).filter((c) => c.bookmarkCount > 0).sort((a, b) => b.bookmarkCount - a.bookmarkCount)))
       .catch(() => {})
 

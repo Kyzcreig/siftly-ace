@@ -637,7 +637,8 @@ function CategoryChip({
       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
       style={{
         backgroundColor: `${category.color}18`,
-        color: category.color,
+        // Mixed toward the page's text colour: the raw category colours read 3.6:1 at worst.
+        color: `color-mix(in srgb, ${category.color} 70%, var(--foreground))`,
         border: `1px solid ${category.color}30`,
       }}
     >
@@ -1022,17 +1023,15 @@ export default function BookmarkCard({ bookmark, priority = false }: BookmarkCar
           <QuotedTweetEmbed initialQuotedTweetId={initialQuotedTweetId} />
         </div>
 
-        {/* Footer, pinned to the card's bottom edge: categories left, edit + date right */}
-        <div className="relative mt-3 pt-2.5 border-t border-zinc-800/50 flex items-start justify-between gap-2">
-          <div className="flex items-center gap-1.5 flex-wrap min-w-0 min-h-[1.5rem] max-md:min-h-10">
-            {categories.map((cat) => (
-              <CategoryChip key={cat.id} category={cat} onRemove={handleRemoveCategory} />
-            ))}
-            {categories.length === 0 && (
-              <span className="text-xs text-zinc-500 italic">Uncategorized</span>
-            )}
-          </div>
-          <div className="flex items-center shrink-0 min-h-[1.5rem]">
+        {/* Footer, pinned to the card's bottom edge: categories, then edit + date at the right */}
+        <div className="relative mt-3 pt-2.5 border-t border-zinc-800/50 flex items-center gap-1.5 flex-wrap">
+          {categories.map((cat) => (
+            <CategoryChip key={cat.id} category={cat} onRemove={handleRemoveCategory} />
+          ))}
+          {categories.length === 0 && (
+            <span className="text-xs text-zinc-500 italic">Uncategorized</span>
+          )}
+          <div className="ml-auto flex items-center shrink-0 min-h-[1.5rem]">
             <button
               onClick={() => setEditingCategories((v) => !v)}
               className={`${CARD_ACTION} md:p-1 md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}

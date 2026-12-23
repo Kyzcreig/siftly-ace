@@ -188,7 +188,7 @@ export default async function DashboardPage() {
         <StatCard
           label="saved posts"
           value={data.totalBookmarks}
-          detail={data.likeSourceCount > 0 && `${data.bookmarkSourceCount.toLocaleString()} bookmarks · ${data.likeSourceCount.toLocaleString()} likes`}
+          detail={data.likeSourceCount > 0 && `${data.bookmarkSourceCount.toLocaleString()} bookmarks · ${data.likeSourceCount.toLocaleString()}\u00a0likes`}
           borderColor="border-t-indigo-500"
         />
         <StatCard

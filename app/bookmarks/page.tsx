@@ -331,7 +331,7 @@ function BookmarksPageInner() {
             {/* Sort */}
             <button
               onClick={() => updateFilter('sort', filters.sort === 'newest' ? 'oldest' : 'newest')}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 transition-all shrink-0"
+              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 transition-all shrink-0 max-lg:self-stretch"
               title={`Sort: ${sortLabel}`}
             >
               <ArrowUpDown size={13} />
