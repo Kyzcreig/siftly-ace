@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic'
 
 import Link from 'next/link'
-import { BookmarkIcon, Tag, Image, Layers, Upload, Sparkles, Search, ArrowRight, TrendingUp, Bookmark } from 'lucide-react'
+import { BookmarkIcon, Upload, Sparkles, Search, ArrowRight, Bookmark } from 'lucide-react'
 import prisma from '@/lib/db'
 import BookmarkCard from '@/components/bookmark-card'
 import type { BookmarkWithMedia } from '@/lib/types'
@@ -118,38 +118,34 @@ function formatDate(): string {
 interface StatCardProps {
   label: string
   value: number
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  iconColor: string
-  iconBg: string
   borderColor: string
-  trend?: string
+  detail?: React.ReactNode
+  /** 0-100: draws a progress bar under the text. */
+  percent?: number
   href?: string
 }
 
-function StatCard({ label, value, icon: Icon, iconColor, iconBg, borderColor, trend, href }: StatCardProps) {
+function StatCard({ label, value, borderColor, detail, percent, href }: StatCardProps) {
   const inner = (
     <>
-      <div className="flex items-start justify-between mb-3">
-        <div className={`p-2.5 rounded-xl ${iconBg}`}>
-          <Icon size={18} className={iconColor} />
+      <p className="text-[22px] md:text-2xl leading-tight font-bold text-zinc-100 tracking-tight tabular-nums">{value.toLocaleString()}</p>
+      <p className="text-[13px] text-zinc-300">{label}</p>
+      {detail && <p className="text-xs text-zinc-400">{detail}</p>}
+      {percent !== undefined && (
+        <div className="mt-2 h-1 rounded-full bg-zinc-700 overflow-hidden">
+          <div className="h-full bg-emerald-500" style={{ width: `${percent}%` }} />
         </div>
-        {trend && (
-          <span className="text-xs text-zinc-500 flex items-center gap-1">
-            <TrendingUp size={11} />
-            {trend}
-          </span>
-        )}
-      </div>
-      <p className="text-3xl font-bold text-zinc-100 mb-1 tracking-tight">{value.toLocaleString()}</p>
-      <p className="text-sm text-zinc-500">{label}</p>
+      )}
     </>
   )
-  const cls = `bg-zinc-900 border border-zinc-800 rounded-2xl p-5 hover:border-zinc-700 transition-all duration-200 relative overflow-hidden border-t-2 ${borderColor} ${href ? 'cursor-pointer hover:bg-zinc-800/60' : ''}`
+  const cls = `bg-zinc-900 border border-zinc-800 rounded-2xl p-3 md:p-4 hover:border-zinc-700 transition-all duration-200 border-t-2 ${borderColor} ${href ? 'cursor-pointer hover:bg-zinc-800/60' : ''}`
   if (href) {
     return <Link href={href} className={cls}>{inner}</Link>
   }
   return <div className={cls}>{inner}</div>
 }
+
+const ACTION = 'flex max-md:flex-1 items-center justify-center gap-2 px-2 md:px-4 min-h-11 md:min-h-10 text-sm font-medium whitespace-nowrap rounded-xl border transition-colors'
 
 export default async function DashboardPage() {
   const data = await getDashboardData()
@@ -159,101 +155,64 @@ export default async function DashboardPage() {
   }
 
   const categorizedCount = data.totalBookmarks - data.uncategorizedCount
+  const categorizedPercent = Math.round((100 * categorizedCount) / data.totalBookmarks)
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
+    <div className="px-4 py-5 md:px-8 md:py-7 max-w-7xl mx-auto space-y-7">
 
-      {/* Hero Section */}
-      <div>
-        <p className="text-sm text-zinc-500 mb-1 uppercase tracking-widest font-medium">{formatDate()}</p>
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-zinc-100">
-              {getGreeting()} <span className="text-indigo-400">&#128075;</span>
-            </h1>
-            <p className="text-zinc-400 mt-1.5">
-              You have{' '}
-              <span className="text-zinc-100 font-semibold">{data.totalBookmarks.toLocaleString()}</span>{' '}
-              tweets saved and ready to explore.
-              {data.likeSourceCount > 0 && (
-                <span className="text-zinc-500">
-                  {' '}({data.bookmarkSourceCount.toLocaleString()} bookmarks, {data.likeSourceCount.toLocaleString()} likes)
-                </span>
-              )}
-            </p>
-          </div>
-          {/* Quick Actions */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <Link
-              href="/import"
-              className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition-colors"
-            >
-              <Upload size={15} />
-              Import More
-            </Link>
-            <Link
-              href="/categorize"
-              className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-xl transition-colors border border-zinc-700"
-            >
-              <Sparkles size={15} />
-              AI Categorize
-            </Link>
-            <Link
-              href="/ai-search"
-              className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-xl transition-colors"
-            >
-              <Search size={15} />
-              AI Search
-            </Link>
-          </div>
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-5">
+        <div>
+          <p className="text-xs text-zinc-500 uppercase tracking-widest font-medium">{formatDate()}</p>
+          <h1 className="text-2xl md:text-3xl font-bold text-zinc-100">{getGreeting()}</h1>
+        </div>
+        {/* Quick Actions: one row of three on a phone */}
+        <div className="flex gap-2">
+          <Link href="/import" className={`${ACTION} bg-indigo-600 hover:bg-indigo-500 text-white border-transparent`}>
+            <Upload size={15} className="max-md:hidden" />
+            Import More
+          </Link>
+          <Link href="/categorize" className={`${ACTION} bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-zinc-700`}>
+            <Sparkles size={15} className="max-md:hidden" />
+            AI Categorize
+          </Link>
+          <Link href="/ai-search" className={`${ACTION} bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border-zinc-700`}>
+            <Search size={15} className="max-md:hidden" />
+            AI Search
+          </Link>
         </div>
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
         <StatCard
-          label={data.likeSourceCount > 0 ? `${data.bookmarkSourceCount.toLocaleString()} bookmarks · ${data.likeSourceCount.toLocaleString()} likes` : 'Total Bookmarks'}
+          label="saved posts"
           value={data.totalBookmarks}
-          icon={BookmarkIcon}
-          iconColor="text-indigo-400"
-          iconBg="bg-indigo-500/10"
+          detail={data.likeSourceCount > 0 && `${data.bookmarkSourceCount.toLocaleString()} bookmarks · ${data.likeSourceCount.toLocaleString()} likes`}
           borderColor="border-t-indigo-500"
         />
         <StatCard
           label="Categorized"
           value={categorizedCount}
-          icon={Tag}
-          iconColor="text-emerald-400"
-          iconBg="bg-emerald-500/10"
+          detail={`${categorizedPercent}% of saved`}
+          percent={categorizedPercent}
           borderColor="border-t-emerald-500"
-        />
-        <StatCard
-          label="Media Items"
-          value={data.totalMedia}
-          icon={Image}
-          iconColor="text-violet-400"
-          iconBg="bg-violet-500/10"
-          borderColor="border-t-violet-500"
         />
         <StatCard
           label="Uncategorized"
           value={data.uncategorizedCount}
-          icon={Layers}
-          iconColor="text-amber-400"
-          iconBg="bg-amber-500/10"
+          detail={<span className="text-indigo-400">open the queue →</span>}
           borderColor="border-t-amber-500"
           href="/bookmarks?uncategorized=true"
         />
+        <StatCard label="Media Items" value={data.totalMedia} borderColor="border-t-violet-500" />
       </div>
 
       {/* Recently Added */}
       {data.recentBookmarks.length > 0 && (
         <section>
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <p className="text-xs text-zinc-500 uppercase tracking-widest font-medium mb-0.5">Latest</p>
-              <h2 className="text-xl font-semibold text-zinc-100">Recently Added</h2>
-            </div>
+          <div className="flex items-center justify-between mb-3.5">
+            <h2 className="text-lg font-semibold text-zinc-100">Recently Added</h2>
             <Link
               href="/bookmarks"
               className="flex items-center gap-1.5 text-sm text-indigo-400 hover:text-indigo-300 transition-colors font-medium"
@@ -276,11 +235,8 @@ export default async function DashboardPage() {
       {/* Top Categories */}
       {data.topCategories.length > 0 && (
         <section className="pb-8">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <p className="text-xs text-zinc-500 uppercase tracking-widest font-medium mb-0.5">Browse by topic</p>
-              <h2 className="text-xl font-semibold text-zinc-100">Top Categories</h2>
-            </div>
+          <div className="flex items-center justify-between mb-3.5">
+            <h2 className="text-lg font-semibold text-zinc-100">Top Categories</h2>
             <Link
               href="/categories"
               className="flex items-center gap-1.5 text-sm text-indigo-400 hover:text-indigo-300 transition-colors font-medium"
@@ -289,12 +245,13 @@ export default async function DashboardPage() {
               <ArrowRight size={14} />
             </Link>
           </div>
-          <div className="flex gap-2 flex-wrap">
+          {/* Chips; on a phone, a list of 44 px rows with the count at the right edge */}
+          <div className="flex md:flex-wrap md:gap-2 max-md:flex-col max-md:border-t max-md:border-zinc-800">
             {data.topCategories.map((cat) => (
               <Link
                 key={cat.slug}
                 href={`/categories/${cat.slug}`}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-600 hover:bg-zinc-800/80 transition-all duration-200 text-sm group"
+                className="flex items-center gap-2 px-1 min-h-11 border-b border-zinc-800 md:px-3.5 md:min-h-10 md:rounded-xl md:bg-zinc-900 md:border hover:border-zinc-600 hover:bg-zinc-800/80 transition-all duration-200 text-sm group"
               >
                 <Bookmark
                   size={13}
@@ -302,8 +259,8 @@ export default async function DashboardPage() {
                   style={{ color: cat.color, fill: cat.color }}
                 />
                 <span className="text-zinc-300 group-hover:text-zinc-100 transition-colors font-medium">{cat.name}</span>
-                <span className="text-zinc-500 text-xs tabular-nums">
-                  {cat.count}
+                <span className="ml-auto text-zinc-400 text-xs tabular-nums">
+                  {cat.count.toLocaleString()}
                 </span>
               </Link>
             ))}

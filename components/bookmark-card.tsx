@@ -464,7 +464,7 @@ function proxyUrl(url: string): string {
 }
 
 /**
- * The card slot is h-48 (192 px) by one grid column, but stored media URLs are the
+ * The card slot is one grid column wide, but stored media URLs are the
  * full-size originals (a 176 kB JPEG on 2026-12-02). pbs.twimg.com serves any image as
  * `format=webp` at `name=small` (680 px long edge) or `name=medium` (1200): 50 kB -> 9 kB
  * / 18 kB for the same picture. Profile images already come small; other hosts as-is.
@@ -494,7 +494,7 @@ function useThumb(url: string, priority: boolean, onFail: () => void) {
       srcSet: `${proxyUrl(small)} 680w, ${proxyUrl(medium)} 1200w`,
       sizes: '(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw',
     } : {}),
-    // Intrinsic size of a `name=small` landscape frame; CSS (w-full h-48) sets the box.
+    // Intrinsic size of a `name=small` landscape frame; holds the box until the picture loads.
     width: 680,
     height: 384,
     loading: priority ? ('eager' as const) : ('lazy' as const),
@@ -597,7 +597,7 @@ function TopMediaSlot({ item, tweetUrl, priority = false }: TopMediaSlotProps) {
       <img
         {...img}
         alt="Bookmark media"
-        className="w-full h-48 object-cover"
+        className="w-full h-auto max-h-[28rem] object-cover object-top"
       />
     )
   }
@@ -612,7 +612,7 @@ function TopMediaSlot({ item, tweetUrl, priority = false }: TopMediaSlotProps) {
           <img
             {...img}
             alt=""
-            className="w-full h-48 object-cover"
+            className="w-full h-auto max-h-[28rem] object-cover object-top"
           />
           <MediaOverlay />
         </div>
@@ -794,6 +794,9 @@ function CategoryEditor({ bookmarkId, currentCategoryIds, onSave, onClose }: Cat
   )
 }
 
+/** Icon button on a card: 40 px on a phone, compact beside a mouse. */
+const CARD_ACTION = 'flex items-center justify-center max-md:size-10 md:p-1.5 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-all'
+
 // ── Main card ──────────────────────────────────────────────────────────────────
 
 interface BookmarkCardProps {
@@ -951,11 +954,11 @@ export default function BookmarkCard({ bookmark, priority = false }: BookmarkCar
             </div>
           </div>
 
-          {/* Actions — visible on hover */}
-          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 mt-0.5">
+          {/* Actions — on hover; always shown on a phone, which has no hover */}
+          <div className="flex items-center md:gap-0.5 md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex-shrink-0 md:mt-0.5">
             <button
               onClick={handleDownloadMarkdown}
-              className="p-1.5 rounded-lg text-zinc-600 hover:text-zinc-200 hover:bg-zinc-800 transition-colors"
+              className={CARD_ACTION}
               title="Download as Markdown"
             >
               <FileText size={13} />
@@ -963,7 +966,7 @@ export default function BookmarkCard({ bookmark, priority = false }: BookmarkCar
             {isDownloadable && (
               <button
                 onClick={handleDownload}
-                className="p-1.5 rounded-lg text-zinc-600 hover:text-zinc-200 hover:bg-zinc-800 transition-colors"
+                className={CARD_ACTION}
                 title="Download media"
               >
                 <Download size={13} />
@@ -973,7 +976,7 @@ export default function BookmarkCard({ bookmark, priority = false }: BookmarkCar
               href={tweetUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-1.5 rounded-lg text-zinc-600 hover:text-zinc-200 hover:bg-zinc-800 transition-colors"
+              className={CARD_ACTION}
               title="Open on X"
             >
               <ExternalLink size={13} />
@@ -984,7 +987,7 @@ export default function BookmarkCard({ bookmark, priority = false }: BookmarkCar
         {/* Tweet text */}
         <div className={`flex-1 ${previewUrl && !displayText ? '' : 'min-h-[4.5rem]'}`}>
           {displayText.length > 0 && (
-            <p className="text-sm text-zinc-200 leading-relaxed">
+            <p className="text-sm text-zinc-200 leading-relaxed wrap-anywhere">
               {displayText}
               {isLong && !expanded && (
                 <span>
@@ -1011,7 +1014,7 @@ export default function BookmarkCard({ bookmark, priority = false }: BookmarkCar
             </p>
           )}
           {!displayText && !firstMedia && !previewUrl && (
-            <p className="text-xs text-zinc-700 italic">No text content</p>
+            <p className="text-xs text-zinc-500 italic">No text content</p>
           )}
           {previewUrl && (
             <LinkPreview url={previewUrl} tweetUrl={tweetUrl} tweetId={bookmark.tweetId} prominent={!displayText} />
@@ -1019,33 +1022,27 @@ export default function BookmarkCard({ bookmark, priority = false }: BookmarkCar
           <QuotedTweetEmbed initialQuotedTweetId={initialQuotedTweetId} />
         </div>
 
-        {/* Footer: categories + meta — fixed two-row structure keeps all cards aligned */}
-        <div className="relative mt-auto pt-3 border-t border-zinc-800/50">
-          {/* Row 1: chips + date — consistent height across all cards */}
-          <div className="flex items-center gap-1.5 flex-wrap min-h-[1.5rem]">
+        {/* Footer, pinned to the card's bottom edge: categories left, edit + date right */}
+        <div className="relative mt-3 pt-2.5 border-t border-zinc-800/50 flex items-start justify-between gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0 min-h-[1.5rem] max-md:min-h-10">
             {categories.map((cat) => (
               <CategoryChip key={cat.id} category={cat} onRemove={handleRemoveCategory} />
             ))}
             {categories.length === 0 && (
-              <span className="text-xs text-zinc-700 italic">Uncategorized</span>
-            )}
-            {isKnownAuthor && dateStr && (
-              <span className="ml-auto text-xs text-zinc-600 flex-shrink-0">
-                {dateStr}
-              </span>
+              <span className="text-xs text-zinc-500 italic">Uncategorized</span>
             )}
           </div>
-
-          {/* Row 2: edit button — always in DOM to reserve space; invisible until hover */}
-          <div className="mt-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="flex items-center shrink-0 min-h-[1.5rem]">
             <button
               onClick={() => setEditingCategories((v) => !v)}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs text-zinc-700 hover:text-zinc-300 hover:bg-zinc-800 border border-transparent hover:border-zinc-700 transition-all"
+              className={`${CARD_ACTION} md:p-1 md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}
               title="Edit categories"
             >
-              <Pencil size={10} />
-              edit
+              <Pencil size={12} />
             </button>
+            {isKnownAuthor && dateStr && (
+              <time className="text-xs text-zinc-500 whitespace-nowrap">{dateStr}</time>
+            )}
           </div>
 
           {editingCategories && (
