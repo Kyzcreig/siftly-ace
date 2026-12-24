@@ -11,7 +11,7 @@ const CATALOGUE_REPLACEMENT_SHA256 = 'b19b3e8298d45784e27733f3785e5ffd47f32beedc
 // neon-noir.tokens.json colours (hermes-skills design-md/references), the only hexes allowed.
 const NEON = new Set([
   '#22e4ff', '#0c070d', '#150e15', '#1d151d', '#261d26', '#1b131b', '#322732', '#f3eaf1', '#b5a5b5',
-  '#907e90', '#172c36', '#44e7ef', '#f6c5f1', '#fd60d9', '#1a242b', '#2c202b', '#2c1629',
+  '#907e90', '#172c36', '#44e7ef', '#ffcf5e', '#fd60d9', '#1a242b', '#2c202b', '#2c1629',
 ])
 
 describe('brief report theme', () => {
