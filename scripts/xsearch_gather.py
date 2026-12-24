@@ -673,7 +673,10 @@ def merge_stats(all_stats):
 # ── Transport ────────────────────────────────────────────────────────────────
 _DRIVER = (
     "import json,sys\n"
-    "from tools.x_search_tool import x_search_tool\n"
+    "try:\n"
+    "    from plugins.web.xai.x_search import x_search_tool\n"
+    "except ImportError:\n"
+    "    from tools.x_search_tool import x_search_tool\n"
     "req=json.load(sys.stdin)\n"
     "sys.stdout.write(x_search_tool(**req))\n"
 )
