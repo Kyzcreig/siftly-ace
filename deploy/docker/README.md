@@ -43,9 +43,9 @@ without them; that is how the parity run below was done.
 
 | Var | Used by | Source |
 |---|---|---|
-| `OPENAI_API_KEY` | AI search, categorize, vision | `op://Engineering/zizaufjihwcwxk6am5rga5xpgm/credential` |
+| `OPENAI_API_KEY` | AI search, categorize, vision | unset: the shared fleet key allows no chat calls |
 | `X_OAUTH_CLIENT_ID` / `X_OAUTH_CLIENT_SECRET` | Connect-X import | `op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_id` / `oauth2_client_secret` |
-| `SIFTLY_TRANSLATE_BASE_URL` / `_API_KEY` / `_MODEL` | translation lane | defaults in `scripts/with-secrets.sh` (local cliproxyapi key) |
+| `SIFTLY_TRANSLATE_BASE_URL` / `_API_KEY` / `_MODEL` | translation lane | URL and model: defaults in `scripts/with-secrets.sh`; key: `op://p5fyqekdzsdp7rmdk3n4kjecse/cliproxyapi-caller-siftly/password` |
 | `SIFTLY_USERNAME` / `SIFTLY_PASSWORD` | optional basic auth (`middleware.ts`) | unset today |
 
 To use them, render an env file outside the repo, mode 600, and point `SIFTLY_ENV_FILE` at it.
@@ -62,11 +62,11 @@ the image.
     [ -n "$v" ] || { echo "empty value: $1" >&2; return 1; }
     printf '%s' "$v"
   }
-  openai="$(read_op op://Engineering/zizaufjihwcwxk6am5rga5xpgm/credential)" || exit 1
+  translate="$(read_op op://p5fyqekdzsdp7rmdk3n4kjecse/cliproxyapi-caller-siftly/password)" || exit 1
   x_id="$(read_op op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_id)" || exit 1
   x_secret="$(read_op op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_secret)" || exit 1
   tmp="$(mktemp "$f.XXXXXX")" || exit 1
-  printf '%s\n' "OPENAI_API_KEY=$openai" "X_OAUTH_CLIENT_ID=$x_id" "X_OAUTH_CLIENT_SECRET=$x_secret" \
+  printf '%s\n' "SIFTLY_TRANSLATE_API_KEY=$translate" "X_OAUTH_CLIENT_ID=$x_id" "X_OAUTH_CLIENT_SECRET=$x_secret" \
     "SIFTLY_TRANSLATE_BASE_URL=http://host.docker.internal:18812/v1" > "$tmp" && mv -f "$tmp" "$f" \
     || { rm -f "$tmp"; exit 1; }
 )

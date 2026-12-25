@@ -7,6 +7,7 @@ import tempfile
 import textwrap
 import time
 import unittest
+from unittest import mock
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -244,38 +245,45 @@ class PfAuditTest(unittest.TestCase):
                 self.assertNotEqual(rec['ts'], old_ts)
             self.assertGreaterEqual(len(log_lines), 1)
 
-    def test_embed_env_fast_path_and_optout(self):
-        """_embed_env: pre-set OPENAI_API_KEY short-circuits the op probe; opt-out
-        returns None; mode-gate skips embed provisioning for keyword/PF_WEIGHT=0."""
+    def _load_audit(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location('pfaudit_mod', str(AUDIT))
         m = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(m)
-        # Fast path: a pre-set key is used directly (no op call) and survives.
-        old = os.environ.get('OPENAI_API_KEY')
-        try:
-            os.environ['OPENAI_API_KEY'] = 'sk-test-fastpath'
+        return m
+
+    def test_embed_env_reads_the_door_from_with_secrets(self):
+        """The probe runs the real wrapper; an inherited OPENAI_API_KEY must not skip it."""
+        m = self._load_audit()
+        with tempfile.TemporaryDirectory() as d:
+            op = Path(d) / 'op-cached-read'
+            op.write_text('#!/bin/sh\necho fake-op-value\n')
+            op.chmod(0o755)
+            key_file = Path(d) / '.hermes' / 'secrets' / 'openai-elr-caller.key'
+            key_file.parent.mkdir(parents=True)
+            key_file.write_text('fake-door-key\n')
+            fake = {'HOME': d, 'PATH': os.environ['PATH'], 'OP_CACHED_READ': str(op),
+                    'OPENAI_API_KEY': 'inherited'}
+            with mock.patch.dict(os.environ, fake, clear=True):
+                env = m._embed_env()
+        self.assertIsNotNone(env)
+        self.assertEqual(env.get('SIFTLY_EMBED_API_KEY'), 'fake-door-key')
+        self.assertEqual(env.get('SIFTLY_EMBED_BASE_URL'), 'http://127.0.0.1:18829/c/siftly/v1')
+
+    def test_embed_env_fast_path_and_optout(self):
+        """_embed_env: a pre-set embeddings door short-circuits the op probe; opt-out
+        returns None; mode-gate skips embed provisioning for keyword/PF_WEIGHT=0."""
+        m = self._load_audit()
+        optout = {'PF_AUDIT_NO_OP_PROBE': '1'}
+        door = {'SIFTLY_EMBED_BASE_URL': 'http://door/v1', 'SIFTLY_EMBED_API_KEY': 'preset'}
+        # Fast path: a pre-set door is used directly (no op call) and survives.
+        with mock.patch.dict(os.environ, {**optout, **door}, clear=True):
             env = m._embed_env()
-            self.assertIsNotNone(env)
-            self.assertEqual(env['OPENAI_API_KEY'], 'sk-test-fastpath')
-        finally:
-            if old is None:
-                os.environ.pop('OPENAI_API_KEY', None)
-            else:
-                os.environ['OPENAI_API_KEY'] = old
+        self.assertIsNotNone(env)
+        self.assertEqual(env['SIFTLY_EMBED_API_KEY'], 'preset')
         # Opt-out returns None (no provisioning, pf-score keyword-falls-back).
-        old_optout = os.environ.get('PF_AUDIT_NO_OP_PROBE')
-        old_key = os.environ.pop('OPENAI_API_KEY', None)
-        try:
-            os.environ['PF_AUDIT_NO_OP_PROBE'] = '1'
+        with mock.patch.dict(os.environ, optout, clear=True):
             self.assertIsNone(m._embed_env())
-        finally:
-            if old_optout is None:
-                os.environ.pop('PF_AUDIT_NO_OP_PROBE', None)
-            else:
-                os.environ['PF_AUDIT_NO_OP_PROBE'] = old_optout
-            if old_key is not None:
-                os.environ['OPENAI_API_KEY'] = old_key
         # Mode gate: keyword + PF_WEIGHT=0 don't want embed; shadow/embed do.
         with tempfile.TemporaryDirectory() as d:
             cfg = Path(d) / 'c.json'

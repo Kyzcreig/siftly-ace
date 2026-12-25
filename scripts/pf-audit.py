@@ -66,8 +66,8 @@ def top_signals(signals: dict[str, Any], n: int = 2) -> list[dict[str, Any]]:
 def _embed_env() -> dict[str, str] | None:
     """Best-effort embed provisioning for SHADOW/embed pf modes (Wave 6).
 
-    Returns a child env with OPENAI_API_KEY (from 1Password via the project's
-    with-secrets.sh op path) + SIFTLY_SQLITE_VEC_EXTENSION_PATH, so a live cron
+    Returns a child env with SIFTLY_EMBED_BASE_URL + SIFTLY_EMBED_API_KEY (the embeddings
+    door, via the project's with-secrets.sh) + SIFTLY_SQLITE_VEC_EXTENSION_PATH, so a live cron
     pf-score run can actually compute the embed-affinity shadow delta instead of
     silently keyword-falling-back. FAIL-OPEN: returns None on any error so the
     caller runs pf-score with the bare env (which keyword-falls-back — the brief
@@ -77,10 +77,10 @@ def _embed_env() -> dict[str, str] | None:
         repo = Path(__file__).resolve().parent.parent
         wrapper = repo / "scripts" / "with-secrets.sh"
         vec = repo / ".local" / "vec0.dylib"
-        # Fast path: if OPENAI_API_KEY is already in the env (cron pre-export, tests,
+        # Fast path: if the embeddings door is already in the env (cron pre-export, tests,
         # or a prior export), use it directly — skip the ~3s 1Password op probe.
-        existing = os.environ.get("OPENAI_API_KEY")
-        if existing:
+        names = ("SIFTLY_EMBED_BASE_URL", "SIFTLY_EMBED_API_KEY")
+        if all(os.environ.get(n) for n in names):
             env = dict(os.environ)
             if vec.exists():
                 env.setdefault("SIFTLY_SQLITE_VEC_EXTENSION_PATH", str(vec))
@@ -93,18 +93,18 @@ def _embed_env() -> dict[str, str] | None:
         # with-secrets.sh prints a non-secret confirmation to stdout then runs the
         # given command; we use it to PRINT the resolved env keys we need, nothing else.
         probe = subprocess.run(
-            ["bash", str(wrapper), "bash", "-c", "printf 'OPENAI_API_KEY=%s\\n' \"${OPENAI_API_KEY:-}\""],
+            ["bash", str(wrapper), "bash", "-c", "for n; do printf '%s=%s\\n' \"$n\" \"${!n:-}\"; done", "probe", *names],
             capture_output=True, text=True, timeout=20, check=False,
             cwd=str(repo),
         )
-        key = ""
+        found = {}
         for line in (probe.stdout or "").splitlines():
-            if line.startswith("OPENAI_API_KEY="):
-                key = line.split("=", 1)[1].strip()
-        if not key:
+            name, _, value = line.partition("=")
+            if name in names and value.strip():
+                found[name] = value.strip()
+        if len(found) != len(names):
             return None
-        env = dict(os.environ)
-        env["OPENAI_API_KEY"] = key
+        env = {**os.environ, **found}
         if vec.exists():
             env.setdefault("SIFTLY_SQLITE_VEC_EXTENSION_PATH", str(vec))
         return env
