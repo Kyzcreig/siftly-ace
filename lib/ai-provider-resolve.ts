@@ -19,7 +19,6 @@
  *                                                       (reason: 'no-usable-key').
  *
  * Fixed auto-pick precedence when the DB provider is unusable/unset: openai, anthropic, minimax.
- * (OpenAI first: it is the production-injected key via with-secrets.sh.)
  */
 
 export type AIProvider = 'anthropic' | 'openai' | 'minimax'

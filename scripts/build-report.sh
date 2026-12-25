@@ -50,7 +50,7 @@ if [ -n "$OV_FILE" ] && [ -s "$OV_FILE" ]; then
 fi
 
 # 1) render HTML (getTweet hydrates tweet cards; secrets not required for public tweets).
-#    Route through with-secrets.sh so OPENAI_API_KEY is present for foreign-text
+#    Route through with-secrets.sh so the caller key is present for foreign-text
 #    translation (lib/translate.ts). Translation is fail-safe: if secrets can't load,
 #    it silently no-ops and the report still builds with original-language text.
 WITH_SECRETS="$REPO/scripts/with-secrets.sh"
