@@ -157,7 +157,7 @@ export async function translateToEnglish(text: string): Promise<Translated> {
       const { OpenAIAIClient } = await import('./ai-client')
       const OpenAI = (await import('openai')).default
       client = new OpenAIAIClient(new OpenAI({ apiKey: proxyKey, baseURL: proxyBase }))
-      model = process.env.SIFTLY_TRANSLATE_MODEL || 'gpt-5.6-terra'
+      model = process.env.SIFTLY_TRANSLATE_MODEL || 'terra'
     } else {
       const provider = await getProviderSafe()
       client = await resolveAIClientForProvider(provider)

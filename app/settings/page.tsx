@@ -27,9 +27,9 @@ import {
 } from 'lucide-react'
 
 const ANTHROPIC_MODELS = [
-  { value: 'claude-haiku-4-5-20251001', label: 'Haiku 4.5', description: 'Fast & Cheap' },
-  { value: 'claude-sonnet-4-6', label: 'Sonnet 4.6', description: 'Smart & Balanced' },
-  { value: 'claude-opus-4-6', label: 'Opus 4.6', description: 'Most Capable' },
+  { value: 'claude-haiku-5-5', label: 'Haiku 5.5', description: 'Fast & Cheap' },
+  { value: 'claude-sonnet-5-6', label: 'Sonnet 5.6', description: 'Smart & Balanced' },
+  { value: 'claude-opus-5-6', label: 'Opus 5.6', description: 'Most Capable' },
 ]
 
 const OPENAI_MODELS = [
@@ -374,7 +374,7 @@ function ModelSelector({
           <span className="text-xs text-zinc-600 shrink-0 hidden sm:block">{selected.description}</span>
         )}
       </div>
-      {value === 'claude-opus-4-6' && (
+      {value === 'claude-opus-5-6' && (
         <p className="text-xs text-amber-500/80 mt-1.5">
           Opus is slow with 20 parallel workers — consider Sonnet or Haiku for faster bulk categorization.
         </p>
@@ -631,7 +631,7 @@ function ApiKeySection({ onToast }: { onToast: (t: Toast) => void }) {
               <ModelSelector
                 models={ANTHROPIC_MODELS}
                 settingKey="anthropicModel"
-                defaultValue="claude-haiku-4-5-20251001"
+                defaultValue="claude-haiku-5-5"
                 onToast={onToast}
               />
               <p className="text-xs text-zinc-500 mt-1.5">Applies to all AI operations — API key <strong className="text-zinc-400 font-medium">and Claude CLI</strong></p>
