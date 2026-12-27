@@ -33,7 +33,7 @@ export function getSiftlyCreditReserve(env: NodeJS.ProcessEnv = process.env): nu
 export async function getAnthropicModel(): Promise<string> {
   if (_cachedModel && Date.now() < _modelCacheExpiry) return _cachedModel
   const setting = await prisma.setting.findUnique({ where: { key: 'anthropicModel' } })
-  _cachedModel = setting?.value ?? 'claude-haiku-4-5-20251001'
+  _cachedModel = setting?.value ?? 'claude-haiku-5-5'
   _modelCacheExpiry = Date.now() + CACHE_TTL
   return _cachedModel
 }

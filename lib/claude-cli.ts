@@ -13,7 +13,7 @@ export interface ClaudeCliOptions {
 
 /**
  * Maps a full Anthropic model name to a CLI alias.
- * E.g., 'claude-opus-4-6' → 'opus', 'claude-haiku-4-5-20251001' → 'haiku'
+ * E.g., 'claude-opus-5-6' → 'opus', 'claude-haiku-5-5' → 'haiku'
  */
 export function modelNameToCliAlias(fullModelName: string): CliModelAlias {
   if (fullModelName.includes('opus')) return 'opus'

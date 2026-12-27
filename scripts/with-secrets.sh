@@ -67,7 +67,7 @@ else
   echo "with-secrets.sh: translation OFF, no caller key from 1Password ($TRANSLATE_KEY_REF)" >&2
   echo "  - run it by hand to see why: $OP_CACHED_READ --fresh $TRANSLATE_KEY_REF >/dev/null" >&2
 fi
-export SIFTLY_TRANSLATE_MODEL="${SIFTLY_TRANSLATE_MODEL:-gpt-5.6-terra}"
+export SIFTLY_TRANSLATE_MODEL="${SIFTLY_TRANSLATE_MODEL:-terra}"
 
 # Embeddings lane: send embeddings (src/lib/search/embeddings.ts) through the fleet's
 # embeddings door instead of straight to OpenAI on the paid key. tsx scripts do not load
