@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
-import { AIClient, resolveAIClient } from '@/lib/ai-client'
+import { AIClient, resolveAIClient, resolveSubscriptionClient } from '@/lib/ai-client'
 import { getActiveModel, getProvider } from '@/lib/settings'
 import {
   seedDefaultCategories,
@@ -149,13 +149,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const dbApiKey =
     (await prisma.setting.findUnique({ where: { key: keyName } }))?.value?.trim() || ''
 
+  // First AI failure of the run: shown while it runs and kept as its final error
+  let failure: string | null = null
+  function recordFailure(stage: string, err: unknown): void {
+    failure ??= `${stage} failed: ${err instanceof Error ? err.message : String(err)}`.slice(0, 200)
+    setState({ lastError: failure })
+  }
+
   void (async () => {
     const counts = { visionTagged: 0, entitiesExtracted: 0, enriched: 0, categorized: 0 }
 
     try {
-      let client: AIClient | null = null
+      let client: AIClient | null = resolveSubscriptionClient()?.client ?? null
       try {
-        client = await resolveAIClient({ dbKey: dbApiKey })
+        client ??= await resolveAIClient({ dbKey: dbApiKey })
       } catch {
         // SDK client not available — CLI path may still work (e.g. ChatGPT OAuth via codex exec)
         console.warn('No SDK client available — will rely on CLI path')
@@ -210,7 +217,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           const categoryDescriptions = Object.fromEntries(
             dbCategories.map((c) => [c.slug, c.description?.trim() || c.name]),
           )
-          const model = await getActiveModel()
+          const model = client?.pinnedModel ?? await getActiveModel()
 
           // Shared categorization queue (JS single-threaded: splice is atomic vs async)
           const catPending: string[] = []
@@ -244,6 +251,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
                   setState({ stageCounts: { ...counts } })
                 } catch (catErr) {
                   console.error('[parallel] categorize batch error:', catErr)
+                  recordFailure('Categorize', catErr)
                 }
               }
             } finally {
@@ -287,6 +295,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
                 setState({ stageCounts: { ...counts } })
               } catch (err) {
                 console.warn('[parallel] vision failed for', media.id, err instanceof Error ? err.message : err)
+                recordFailure('Image analysis', err)
               }
             }
 
@@ -361,7 +370,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         }
     } catch (err) {
       console.error('Pipeline error:', err)
-      setState({ lastError: err instanceof Error ? err.message.slice(0, 200) : String(err) })
+      recordFailure('Pipeline', err)
     }
 
     if (!shouldAbort()) {
@@ -376,7 +385,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         stage: null,
         done: wasStopped ? getState().done : total,
         total,
-        error: wasStopped ? 'Stopped by user' : null,
+        error: wasStopped ? 'Stopped by user' : failure,
       })
     })
     .catch((err) => {

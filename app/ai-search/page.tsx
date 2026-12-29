@@ -68,6 +68,7 @@ export default function AISearchPage() {
   async function handleAnalyzeImages() {
     if (analyzing) return
     setAnalyzing(true)
+    setError('')
     try {
       // Run batches until ALL images are processed (no cap)
       while (true) {
@@ -76,14 +77,15 @@ export default function AISearchPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ batchSize: 50 }),
         })
-        const data = (await res.json()) as { analyzed: number; remaining: number }
+        const data = (await res.json()) as { analyzed: number; remaining: number; error?: string }
+        if (!res.ok) throw new Error(data.error ?? 'Image analysis failed')
         setImageStats((prev) =>
           prev ? { ...prev, tagged: prev.total - data.remaining, remaining: data.remaining } : null,
         )
         if (data.remaining === 0) break
       }
-    } catch {
-      // silent — refresh stats on error
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Image analysis failed')
       const statsRes = await fetch('/api/analyze/images')
       const stats = (await statsRes.json()) as ImageStats
       setImageStats(stats)

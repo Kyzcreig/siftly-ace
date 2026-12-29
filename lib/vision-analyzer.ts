@@ -3,7 +3,7 @@ import { buildImageContext } from '@/lib/image-context'
 import { getCliAvailability, claudePrompt, modelNameToCliAlias } from '@/lib/claude-cli-auth'
 import { getCodexCliAvailability, codexPrompt } from '@/lib/codex-cli'
 import { getActiveModel, getProvider } from '@/lib/settings'
-import { AIClient } from '@/lib/ai-client'
+import { AIClient, NO_PROVIDER_MESSAGE } from '@/lib/ai-client'
 
 export { getActiveModel } from '@/lib/settings'
 
@@ -82,14 +82,14 @@ async function analyzeImageViaCli(imageUrl: string): Promise<string> {
   const urlPrompt = `Look at this image URL and analyze it: ${safeUrl}\n\n${ANALYSIS_PROMPT}`
 
   if (provider === 'openai') {
-    if (!(await getCodexCliAvailability())) return ''
+    if (!(await getCodexCliAvailability())) throw new Error(NO_PROVIDER_MESSAGE)
     const result = await codexPrompt(urlPrompt, { timeoutMs: 60_000 })
     if (!result.success || !result.data) return ''
     const jsonMatch = result.data.match(/\{[\s\S]*\}/)
     if (!jsonMatch) return ''
     try { JSON.parse(jsonMatch[0]); return jsonMatch[0] } catch { return '' }
   } else {
-    if (!(await getCliAvailability())) return ''
+    if (!(await getCliAvailability())) throw new Error(NO_PROVIDER_MESSAGE)
     const model = await getActiveModel()
     const cliModel = modelNameToCliAlias(model)
     const result = await claudePrompt(urlPrompt, { model: cliModel, timeoutMs: 60_000 })
@@ -100,6 +100,14 @@ async function analyzeImageViaCli(imageUrl: string): Promise<string> {
   }
 }
 
+/** The provider refused or never answered, as opposed to rejecting this one image. */
+function isProviderFailure(err: unknown): boolean {
+  if (err instanceof SyntaxError) return false // answered, but not with JSON
+  const status = (err as { status?: number } | null)?.status
+  return status !== 400 && status !== 413 && status !== 422
+}
+
+/** Returns '' when this image cannot be analyzed; throws when the provider failed. */
 async function analyzeImageWithRetry(
   url: string,
   client: AIClient | null,
@@ -162,6 +170,7 @@ async function analyzeImageWithRetry(
       await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]))
       return analyzeImageWithRetry(url, client, model, attempt + 1)
     }
+    if (isProviderFailure(err)) throw err
     return ''
   }
 }
@@ -212,8 +221,9 @@ export async function analyzeItem(
     return 1
   }
 
-  // CRITICAL: Mark as attempted even on failure. Without this, the while loop in
-  // analyzeAllUntagged re-fetches the same items forever (infinite loop).
+  // CRITICAL: Mark as attempted when the image itself failed. Without this, the while loop in
+  // analyzeAllUntagged re-fetches the same items forever (infinite loop). A provider failure
+  // throws above instead, so the image stays untagged and is tried again next time.
   await prisma.mediaItem.update({ where: { id: item.id }, data: { imageTags: '{}' } })
   return 0
 }
@@ -246,15 +256,23 @@ export async function analyzeBatch(
   const analyzable = items.filter((m) => m.type === 'photo' || m.type === 'gif' || m.type === 'video')
   if (analyzable.length === 0) return 0
 
-  const model = await getActiveModel()
+  const model = client?.pinnedModel ?? await getActiveModel()
 
+  // First provider failure stops the batch; it is rethrown once running items settle
+  const failures: unknown[] = []
   const tasks = analyzable.map((item) => async () => {
-    if (shouldAbort?.()) return 0
-    const result = await analyzeItem(item, client, model)
-    onProgress?.(1)
-    return result
+    if (failures.length > 0 || shouldAbort?.()) return 0
+    try {
+      const result = await analyzeItem(item, client, model)
+      onProgress?.(1)
+      return result
+    } catch (err) {
+      failures.push(err)
+      return 0
+    }
   })
   const results = await runWithConcurrency(tasks, CONCURRENCY)
+  if (failures.length > 0) throw failures[0]
 
   return results.reduce((sum, r) => sum + r, 0)
 }
@@ -396,7 +414,9 @@ export async function enrichBatchSemanticTags(
   }
 
   // Prefer CLI over SDK
-  if (provider === 'openai') {
+  if (client?.pinnedModel) {
+    // Subscription proxy: no CLI before it, no fallback after it
+  } else if (provider === 'openai') {
     if (await getCodexCliAvailability()) {
       const result = await codexPrompt(prompt, { timeoutMs: 90_000 })
       if (result.success && result.data) {
@@ -423,7 +443,7 @@ export async function enrichBatchSemanticTags(
     return []
   }
 
-  const model = await getActiveModel()
+  const model = client.pinnedModel ?? await getActiveModel()
   const ENRICH_RETRY_DELAYS = [2000, 5000]
 
   for (let attempt = 0; attempt <= ENRICH_RETRY_DELAYS.length; attempt++) {

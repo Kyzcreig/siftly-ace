@@ -3,7 +3,7 @@ import { buildImageContext } from '@/lib/image-context'
 import { getCliAvailability, claudePrompt, modelNameToCliAlias } from '@/lib/claude-cli-auth'
 import { getCodexCliAvailability, codexPrompt } from '@/lib/codex-cli'
 import { getActiveModel, getProvider } from '@/lib/settings'
-import { AIClient, resolveAIClient } from '@/lib/ai-client'
+import { AIClient, NO_PROVIDER_MESSAGE, resolveAIClient } from '@/lib/ai-client'
 
 const BATCH_SIZE = 20
 
@@ -242,7 +242,9 @@ export async function categorizeBatch(
   const provider = await getProvider()
 
   // Prefer CLI over SDK (avoids OAuth token extraction, uses CLI directly)
-  if (provider === 'openai') {
+  if (client?.pinnedModel) {
+    // Subscription proxy: no CLI before it, no fallback after it
+  } else if (provider === 'openai') {
     if (await getCodexCliAvailability()) {
       const result = await codexPrompt(prompt, { timeoutMs: 60_000 })
       if (result.success && result.data) {
@@ -275,10 +277,10 @@ export async function categorizeBatch(
 
   // Fallback to SDK (requires API key)
   if (!client) {
-    throw new Error('No CLI available and no API key configured.')
+    throw new Error(NO_PROVIDER_MESSAGE)
   }
 
-  const model = await getActiveModel()
+  const model = client.pinnedModel ?? await getActiveModel()
   const response = await client.createMessage({
     model,
     max_tokens: 2048,

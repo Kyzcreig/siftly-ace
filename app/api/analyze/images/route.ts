@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
 import { analyzeBatch } from '@/lib/vision-analyzer'
-import { AIClient, resolveAIClient } from '@/lib/ai-client'
+import { AIClient, resolveAIClient, resolveSubscriptionClient } from '@/lib/ai-client'
 import { getProvider } from '@/lib/settings'
 
 // GET: returns progress stats
@@ -22,6 +22,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   } catch {
     // use default
   }
+
+  const subscription = resolveSubscriptionClient()
+  if (subscription) return runAnalysis(subscription.client, batchSize)
 
   const provider = await getProvider()
   const keyName = provider === 'openai' ? 'openaiApiKey' : 'anthropicApiKey'
@@ -49,7 +52,14 @@ async function runAnalysis(client: AIClient | null, batchSize: number): Promise<
     return NextResponse.json({ analyzed: 0, remaining: 0, message: 'All images already analyzed.' })
   }
 
-  const analyzed = await analyzeBatch(untagged, client)
+  let analyzed: number
+  try {
+    analyzed = await analyzeBatch(untagged, client)
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err)
+    console.error('Image analysis failed:', reason)
+    return NextResponse.json({ error: `Image analysis failed: ${reason.slice(0, 200)}` }, { status: 502 })
+  }
 
   const remaining = await prisma.mediaItem.count({
     where: { imageTags: null, type: { in: ['photo', 'gif'] } },

@@ -1158,6 +1158,7 @@ function CategorizeStep({ importedCount, force = false }: { importedCount: numbe
                 {status.stageCounts.categorized} categorized
               </p>
             )}
+            {status?.error && <p className="text-sm text-red-400 mt-2">{status.error}</p>}
           </div>
           <div className="flex items-center gap-3">
             <Link
