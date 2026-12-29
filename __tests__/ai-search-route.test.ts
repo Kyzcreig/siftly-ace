@@ -45,7 +45,9 @@ const createMessage = vi.fn(async () => ({
   }),
 }))
 const resolveAIClientForProvider = vi.fn(async (provider: string) => ({ provider, createMessage }))
-vi.mock('@/lib/ai-client', () => ({
+vi.mock('@/lib/ai-client', async (importOriginal) => ({
+  // Real env reading; its client's SDK call is stubbed per test through fetch.
+  resolveSubscriptionClient: (await importOriginal<typeof import('@/lib/ai-client')>()).resolveSubscriptionClient,
   resolveAIClientForProvider: (...args: unknown[]) => (resolveAIClientForProvider as (...a: unknown[]) => unknown)(...args),
 }))
 
@@ -74,7 +76,7 @@ function makeRequest(body: unknown) {
   }) as unknown as Parameters<typeof POST>[0]
 }
 
-const ENV_KEYS = ['OPENAI_API_KEY', 'OPENAI_BASE_URL', 'ANTHROPIC_API_KEY', 'ANTHROPIC_CLI_KEY', 'ANTHROPIC_BASE_URL', 'MINIMAX_API_KEY', 'MINIMAX_BASE_URL']
+const ENV_KEYS = ['SIFTLY_TRANSLATE_BASE_URL', 'SIFTLY_TRANSLATE_API_KEY', 'SIFTLY_TRANSLATE_MODEL', 'OPENAI_API_KEY', 'OPENAI_BASE_URL', 'ANTHROPIC_API_KEY', 'ANTHROPIC_CLI_KEY', 'ANTHROPIC_BASE_URL', 'MINIMAX_API_KEY', 'MINIMAX_BASE_URL']
 const savedEnv: Record<string, string | undefined> = {}
 
 beforeEach(() => {
@@ -90,6 +92,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.unstubAllGlobals()
   for (const k of ENV_KEYS) {
     if (savedEnv[k] === undefined) delete process.env[k]
     else process.env[k] = savedEnv[k]
@@ -140,6 +143,45 @@ describe('POST /api/search/ai — F3 hardening (wiring)', () => {
     const res = await POST(makeRequest({ query: 'openai-preferred direct case' }))
     expect(res.status).toBe(200)
     expect(resolveAIClientForProvider).toHaveBeenCalledWith('openai', expect.anything())
+    expect(codexPrompt).not.toHaveBeenCalled()
+    expect(claudePrompt).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/search/ai: subscription proxy', () => {
+  const proxyFetch = (status: number, body: unknown) =>
+    vi.fn(async (..._args: [unknown, RequestInit?]) =>
+      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }))
+
+  beforeEach(() => {
+    process.env.SIFTLY_TRANSLATE_BASE_URL = 'http://proxy.test/v1'
+    process.env.SIFTLY_TRANSLATE_API_KEY = 'fake-caller-key'
+    // A metered key is also present: it must not be used.
+    settingValues.set('aiProvider', 'openai')
+    process.env.OPENAI_API_KEY = 'fake-test-key-not-a-secret'
+  })
+
+  it('answers through the proxy with the caller key, not the metered provider', async () => {
+    const content = JSON.stringify({ matches: [{ id: 'bk1', score: 0.9, reason: 'r' }], explanation: 'found' })
+    const fetchMock = proxyFetch(200, { choices: [{ message: { role: 'assistant', content } }] })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const res = await POST(makeRequest({ query: 'proxy answers' }))
+    expect(res.status).toBe(200)
+    expect((await res.json() as { bookmarks: unknown[] }).bookmarks).toHaveLength(1)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).toBe('http://proxy.test/v1/chat/completions')
+    expect(new Headers(init?.headers).get('authorization')).toBe('Bearer fake-caller-key')
+    expect(JSON.parse(String(init?.body)).model).toBe('terra')
+    expect(resolveAIClientForProvider).not.toHaveBeenCalled()
+  })
+
+  it('proxy failure -> 502, never the metered provider or a CLI', async () => {
+    vi.stubGlobal('fetch', proxyFetch(401, { error: { message: 'no' } }))
+
+    const res = await POST(makeRequest({ query: 'proxy refuses' }))
+    expect(res.status).toBe(502)
+    expect(resolveAIClientForProvider).not.toHaveBeenCalled()
     expect(codexPrompt).not.toHaveBeenCalled()
     expect(claudePrompt).not.toHaveBeenCalled()
   })
