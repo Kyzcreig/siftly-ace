@@ -25,7 +25,7 @@ class WithSecretsEmbedDoorTest(unittest.TestCase):
         self.op = self.home / "op-cached-read"
         self.op.write_text("#!/bin/sh\necho fake-op-value\n")
         self.op.chmod(0o755)
-        self.key_file = self.home / ".hermes" / "secrets" / "openai-elr-caller.key"
+        self.key_file = self.home / ".hermes" / "secrets" / "openai-door-caller-siftly.key"
         self.key_file.parent.mkdir(parents=True)
 
     def run_wrapper(self, print_env=PRINT_ENV, **extra):
