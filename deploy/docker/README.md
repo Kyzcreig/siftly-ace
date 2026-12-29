@@ -29,10 +29,8 @@ with that host tooling too: the container never runs `prisma migrate`.
 - Source: `deploy/docker/Dockerfile`, built locally from this repo. It is not pushed to a registry.
   Image: `siftly-web:local`.
 - Base: `node:26.8.2-bookworm-slim`, the same node version as the Homebrew node behind the live unit.
-- Dependencies come from `deploy/docker/package-lock.live.json`. The repo-root `package-lock.json`
-  has drifted from `package.json` (react-tweet, swr and vitest are missing; better-sqlite3 and
-  prisma are older), so `npm ci` refuses it. The `.live` lock pins the exact tree the live server
-  runs (taken from its `node_modules`), plus the linux native binaries. Versions: next 16.1.6,
+- Dependencies come from the repo-root `package-lock.json`, which pins the exact tree the live
+  server runs plus the native binaries for every platform. Versions: next 16.1.6,
   react 19.2.3, better-sqlite3 12.10.0, @prisma/client 7.8.0, react-tweet 3.3.1.
 - Runs as the image's `node` user. Memory-capped at 1 GB (about 175-250 MiB measured), 2 CPUs.
 
@@ -170,10 +168,8 @@ The plist and `scripts/web-server.sh` are not modified by any of this.
 - Start: `docker compose up -d --no-build`. Stop: `docker compose down`. Logs: `docker logs -f siftly-web`.
 - Health: the compose healthcheck GETs `/api/stats`. Check it with `docker inspect siftly-web --format '{{.State.Health.Status}}'`.
 - Upgrade the app: pull main, `docker build -f deploy/docker/Dockerfile -t siftly-web:local .`, then `docker compose up -d --no-build`.
-- Upgrade dependencies: after changing deps on the host (`npm install`), regenerate the `.live` lock
-  from the host's `node_modules/.package-lock.json`. Then fill the linux optional entries with
-  `docker run --rm -v $PWD:/w -w /w node:26.8.2-bookworm-slim npm install --package-lock-only --ignore-scripts`,
-  run on a copy of `package.json` plus the lock. Or fix the root `package-lock.json` and point the Dockerfile back at it.
+- Upgrade dependencies: change them with `npm install` and commit `package.json` and `package-lock.json`
+  together, then rebuild the image. `npm ci` fails when the two disagree.
 - Backup: the data lives on the host, not in the image. Back up with
   `sqlite3 -readonly prisma/dev.db ".backup '<dest>'"` (safe while the server runs), plus `.local/tweet-cache.db` (a disposable cache).
 - Restore: `docker compose down`, copy the backup over `prisma/dev.db`, then `docker compose up -d --no-build`.
