@@ -43,9 +43,9 @@ without them; that is how the parity run below was done.
 
 | Var | Used by | Source |
 |---|---|---|
-| `OPENAI_API_KEY` | AI search, categorize, vision | unset: the shared fleet key allows no chat calls |
+| `OPENAI_API_KEY` | categorize, vision | unset: the shared fleet key allows no chat calls |
 | `X_OAUTH_CLIENT_ID` / `X_OAUTH_CLIENT_SECRET` | Connect-X import | `op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_id` / `oauth2_client_secret` |
-| `SIFTLY_TRANSLATE_BASE_URL` / `_API_KEY` / `_MODEL` | translation lane | URL and model: defaults in `scripts/with-secrets.sh`; key: `op://p5fyqekdzsdp7rmdk3n4kjecse/cliproxyapi-caller-siftly/password` |
+| `SIFTLY_TRANSLATE_BASE_URL` / `_API_KEY` / `_MODEL` | translation and AI search (subscription proxy) | URL and model: defaults in `scripts/with-secrets.sh`; key: `op://p5fyqekdzsdp7rmdk3n4kjecse/cliproxyapi-caller-siftly/password` |
 | `SIFTLY_USERNAME` / `SIFTLY_PASSWORD` | optional basic auth (`middleware.ts`) | unset today |
 
 To use them, render an env file outside the repo, mode 600, and point `SIFTLY_ENV_FILE` at it.

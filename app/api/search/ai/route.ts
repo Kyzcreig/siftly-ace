@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
 import { ftsSearch } from '@/lib/fts'
-import { AIClient, resolveAIClientForProvider } from '@/lib/ai-client'
+import { AIClient, resolveAIClientForProvider, resolveSubscriptionClient } from '@/lib/ai-client'
 import { getActiveModelFor, getProvider } from '@/lib/settings'
 import { extractKeywords } from '@/lib/search-utils'
 import { getCliAvailability, claudePrompt, modelNameToCliAlias } from '@/lib/claude-cli-auth'
@@ -230,41 +230,53 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const cached = getCached(cacheKey)
   if (cached) return NextResponse.json(cached)
 
-  // ── Provider resolution (Wave 5 F3 / RC4+RC5) ─────────────────────────────
-  // Key off ACTUAL key presence at request time (bypasses the 5-min getProvider
-  // cache), then deterministically resolve which provider to actually use. This
-  // prevents the silent fall-through to the 90s CLI agentic path when the
-  // DB-configured provider has no usable key in this process.
-  const preferredProvider = (await getProvider()) as AIProvider
-  const availability = await probeKeyAvailability()
-  const resolution = resolveProvider(preferredProvider, availability)
-
-  if (resolution.provider === null) {
-    // No provider has a usable key — fast, clear error (never hang the box).
-    return NextResponse.json(
-      {
-        error:
-          `No usable AI provider key found. Configured provider "${preferredProvider}" has no key, ` +
-          `and no other provider key is present. Add an API key in Settings.`,
-        provider: preferredProvider,
-      },
-      { status: 400 },
-    )
-  }
-
-  if (resolution.reason === 'auto-picked' && resolution.warning) {
-    console.warn(resolution.warning)
-  }
-
-  const provider = resolution.provider
-  const dbKey = await getDbKeyForProvider(provider)
-  const model = await getActiveModelFor(provider)
-
+  let provider: AIProvider | 'subscription'
+  let model: string
   let client: AIClient | null = null
-  try {
-    client = await resolveAIClientForProvider(provider, { dbKey })
-  } catch {
-    // SDK not available — will try (bounded) CLI path
+
+  // The subscription proxy answers first when it is configured, so a search never bills a
+  // metered key. Without it, fall back to the provider chosen in Settings.
+  const subscription = resolveSubscriptionClient()
+  if (subscription) {
+    provider = 'subscription'
+    model = subscription.model
+    client = subscription.client
+  } else {
+    // ── Provider resolution (Wave 5 F3 / RC4+RC5) ─────────────────────────────
+    // Key off ACTUAL key presence at request time (bypasses the 5-min getProvider
+    // cache), then deterministically resolve which provider to actually use. This
+    // prevents the silent fall-through to the 90s CLI agentic path when the
+    // DB-configured provider has no usable key in this process.
+    const preferredProvider = (await getProvider()) as AIProvider
+    const availability = await probeKeyAvailability()
+    const resolution = resolveProvider(preferredProvider, availability)
+
+    if (resolution.provider === null) {
+      // No provider has a usable key — fast, clear error (never hang the box).
+      return NextResponse.json(
+        {
+          error:
+            `No usable AI provider key found. Configured provider "${preferredProvider}" has no key, ` +
+            `and no other provider key is present. Add an API key in Settings.`,
+          provider: preferredProvider,
+        },
+        { status: 400 },
+      )
+    }
+
+    if (resolution.reason === 'auto-picked' && resolution.warning) {
+      console.warn(resolution.warning)
+    }
+
+    provider = resolution.provider
+    const dbKey = await getDbKeyForProvider(provider)
+    model = await getActiveModelFor(provider)
+
+    try {
+      client = await resolveAIClientForProvider(provider, { dbKey })
+    } catch {
+      // SDK not available — will try (bounded) CLI path
+    }
   }
 
   const categoryFilter = category
@@ -426,8 +438,15 @@ Constraints:
       sdkSucceeded = true
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err)
-      console.error('AI search SDK error (will try CLI fallback):', errMsg)
+      console.error(`AI search SDK error (provider ${provider}):`, errMsg)
     }
+  }
+
+  if (!sdkSucceeded && provider === 'subscription') {
+    return NextResponse.json(
+      { error: 'AI search failed: the subscription proxy did not return a usable answer. Try again in a minute.', provider, model },
+      { status: 502 },
+    )
   }
 
   if (!sdkSucceeded) {
