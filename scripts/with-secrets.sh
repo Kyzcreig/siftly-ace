@@ -14,7 +14,7 @@
 #
 # Secrets injected (1Password Engineering vault, referenced by stable item id):
 #   SIFTLY_TRANSLATE_API_KEY  <- item `cliproxyapi-caller-siftly` field `password` (cliproxyapi caller key)
-#   SIFTLY_EMBED_API_KEY  <- ~/.hermes/secrets/openai-elr-caller.key (embeddings door caller key, not 1Password)
+#   SIFTLY_EMBED_API_KEY  <- ~/.hermes/secrets/openai-door-caller-siftly.key (embeddings door caller key, not 1Password)
 #
 # OPENAI_API_KEY is NOT exported. Embeddings use the door above. The other readers (AI search,
 # categorize, image analysis, `enrich --caption`) make chat calls, and the shared key's project
@@ -75,7 +75,7 @@ export SIFTLY_TRANSLATE_MODEL="${SIFTLY_TRANSLATE_MODEL:-terra}"
 # it embeddings.ts would fall back to an inherited OPENAI_API_KEY.
 export SIFTLY_EMBED_BASE_URL="${SIFTLY_EMBED_BASE_URL:-http://127.0.0.1:18829/c/siftly/v1}"
 if [[ -z "${SIFTLY_EMBED_API_KEY:-}" ]]; then
-  EMBED_KEY_FILE="$HOME/.hermes/secrets/openai-elr-caller.key"
+  EMBED_KEY_FILE="$HOME/.hermes/secrets/openai-door-caller-siftly.key"
   SIFTLY_EMBED_API_KEY="$(tr -d '[:space:]' 2>/dev/null <"$EMBED_KEY_FILE" || true)"
   if [[ -z "$SIFTLY_EMBED_API_KEY" ]]; then
     echo "with-secrets.sh: embeddings door key missing or empty: $EMBED_KEY_FILE (not falling back to the paid OpenAI key)" >&2

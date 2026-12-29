@@ -259,7 +259,7 @@ class PfAuditTest(unittest.TestCase):
             op = Path(d) / 'op-cached-read'
             op.write_text('#!/bin/sh\necho fake-op-value\n')
             op.chmod(0o755)
-            key_file = Path(d) / '.hermes' / 'secrets' / 'openai-elr-caller.key'
+            key_file = Path(d) / '.hermes' / 'secrets' / 'openai-door-caller-siftly.key'
             key_file.parent.mkdir(parents=True)
             key_file.write_text('fake-door-key\n')
             fake = {'HOME': d, 'PATH': os.environ['PATH'], 'OP_CACHED_READ': str(op),
