@@ -47,7 +47,7 @@ python3 scripts/brief-replay/test_replay.py
 - `selected` / `selected_top` — made the top section
 - `quick_hits` / `also_noted` — made the secondary section
 - `topic_dup:<id>` — collapsed into another tweet's topic cluster (shown as `topic_dup`)
-- `below_60` / `below_50` (x-feed) or `below_77` / `below_83` (morning) — under a gate
+- `below_60` / `below_50` (x-feed) or `below_gate_or_cap` (morning) — under a gate or past a section cap
 
 **WHAT-IF at gates …** (x-feed only) — re-buckets every candidate purely by
 `final_score` against the gates you pass (`--gate-top` / `--gate-quick`),
