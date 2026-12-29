@@ -20,7 +20,7 @@ with that host tooling too: the container never runs `prisma migrate`.
   which proxies to `:3000`. Cutover keeps `:3000`, so the frontdoor needs no change.
 - The x.com bookmarklet posts to `/api/import/bookmarklet`.
 - Outbound from the app: X API (Connect-X import), the cliproxyapi subscription lane at
-  `127.0.0.1:18812` (translation, AI search, categorize, image analysis), and `cdn.syndication.twimg.com`.
+  `127.0.0.1:18812` (translation, AI search, categorize, image analysis, category suggestions), and `cdn.syndication.twimg.com`.
   Inside the container `127.0.0.1` is the container itself. To reach a host-loopback service, set
   `SIFTLY_TRANSLATE_BASE_URL=http://host.docker.internal:18812/v1` in the env file.
 
@@ -44,7 +44,7 @@ without them; that is how the parity run below was done.
 | Var | Used by | Source |
 |---|---|---|
 | `X_OAUTH_CLIENT_ID` / `X_OAUTH_CLIENT_SECRET` | Connect-X import | `op://Engineering/n32tdp5kpvb7i4pga2thzatqwy/oauth2_client_id` / `oauth2_client_secret` |
-| `SIFTLY_TRANSLATE_BASE_URL` / `_API_KEY` / `_MODEL` | translation, AI search, categorize and image analysis (subscription proxy) | URL and model: defaults in `scripts/with-secrets.sh`; key: `op://p5fyqekdzsdp7rmdk3n4kjecse/cliproxyapi-caller-siftly/password` |
+| `SIFTLY_TRANSLATE_BASE_URL` / `_API_KEY` / `_MODEL` | translation, AI search, categorize, image analysis and category suggestions (subscription proxy) | URL and model: defaults in `scripts/with-secrets.sh`; key: `op://p5fyqekdzsdp7rmdk3n4kjecse/cliproxyapi-caller-siftly/password` |
 | `SIFTLY_USERNAME` / `SIFTLY_PASSWORD` | optional basic auth (`middleware.ts`) | unset today |
 
 To use them, render an env file outside the repo, mode 600, and point `SIFTLY_ENV_FILE` at it.

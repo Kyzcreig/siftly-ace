@@ -1,6 +1,6 @@
 import prisma from '@/lib/db'
 import { getActiveModel, getProvider } from '@/lib/settings'
-import { AIClient, resolveAIClient } from '@/lib/ai-client'
+import { AIClient, BATCH_TIMEOUT_MS, resolveAIClient, resolveSubscriptionClient } from '@/lib/ai-client'
 import { getCliAvailability, claudePrompt, modelNameToCliAlias } from '@/lib/claude-cli-auth'
 import { getCodexCliAvailability, codexPrompt } from '@/lib/codex-cli'
 
@@ -161,7 +161,7 @@ async function suggestCategoriesViaSDK(
   client: AIClient
 ): Promise<CategorySuggestion[]> {
   const prompt = buildCategorySuggestionPrompt(bookmarks)
-  const model = await getActiveModel()
+  const model = client.pinnedModel ?? await getActiveModel()
 
   const response = await client.createMessage({
     model,
@@ -238,6 +238,17 @@ export async function generateCategorySuggestions(): Promise<CategorySuggestion[
 
   if (bookmarks.length < 10) {
     throw new Error('Not enough bookmarks to analyze. Need at least 10 bookmarks.')
+  }
+
+  // Subscription proxy: no CLI before it, no fallback after it
+  const subscription = resolveSubscriptionClient(BATCH_TIMEOUT_MS)
+  if (subscription) {
+    try {
+      return await suggestCategoriesViaSDK(bookmarks, subscription.client)
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err)
+      throw new Error(`Category suggestion failed: ${reason.slice(0, 200)}`)
+    }
   }
 
   const provider = await getProvider()
