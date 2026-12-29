@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
-import { AIClient, resolveAIClient, resolveSubscriptionClient } from '@/lib/ai-client'
+import { AIClient, BATCH_TIMEOUT_MS, resolveAIClient, resolveSubscriptionClient } from '@/lib/ai-client'
 import { getActiveModel, getProvider } from '@/lib/settings'
 import {
   seedDefaultCategories,
@@ -160,7 +160,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const counts = { visionTagged: 0, entitiesExtracted: 0, enriched: 0, categorized: 0 }
 
     try {
-      let client: AIClient | null = resolveSubscriptionClient()?.client ?? null
+      let client: AIClient | null = resolveSubscriptionClient(BATCH_TIMEOUT_MS)?.client ?? null
       try {
         client ??= await resolveAIClient({ dbKey: dbApiKey })
       } catch {

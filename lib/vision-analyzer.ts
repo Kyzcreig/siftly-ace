@@ -125,7 +125,7 @@ async function analyzeImageWithRetry(
   try {
     const response = await client.createMessage({
       model,
-      max_tokens: 700,
+      max_tokens: 4096, // a screenshot full of text needs ~2300; a cut-off answer is lost
       messages: [
         {
           role: 'user',

@@ -139,20 +139,23 @@ export class MiniMaxAIClient implements AIClient {
   }
 }
 
+/** Reading a page of text out of one image took 44 s on the proxy (2026-12-29). */
+export const BATCH_TIMEOUT_MS = 120_000
+
 export const NO_PROVIDER_MESSAGE = 'No AI provider is configured.'
 
 /**
  * Client for the fleet's subscription proxy (cliproxyapi), or null when it is not configured.
  * Same lane and caller key as lib/translate.ts; scripts/with-secrets.sh exports both variables.
- * The bounds fit inside the search page's 100 s limit: two attempts of 45 s.
+ * The default bounds fit inside the search page's 100 s limit: two attempts of 45 s.
  */
-export function resolveSubscriptionClient(): { client: AIClient; model: string } | null {
+export function resolveSubscriptionClient(timeoutMs = 45_000): { client: AIClient; model: string } | null {
   const baseURL = process.env.SIFTLY_TRANSLATE_BASE_URL?.trim()
   const apiKey = process.env.SIFTLY_TRANSLATE_API_KEY?.trim()
   if (!baseURL || !apiKey) return null
   const model = process.env.SIFTLY_TRANSLATE_MODEL?.trim() || 'terra'
   return {
-    client: new OpenAIAIClient(new OpenAI({ apiKey, baseURL, timeout: 45_000, maxRetries: 1 }), model),
+    client: new OpenAIAIClient(new OpenAI({ apiKey, baseURL, timeout: timeoutMs, maxRetries: 1 }), model),
     model,
   }
 }

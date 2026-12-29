@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
 import { analyzeBatch } from '@/lib/vision-analyzer'
-import { AIClient, resolveAIClient, resolveSubscriptionClient } from '@/lib/ai-client'
+import { AIClient, BATCH_TIMEOUT_MS, resolveAIClient, resolveSubscriptionClient } from '@/lib/ai-client'
 import { getProvider } from '@/lib/settings'
 
 // GET: returns progress stats
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // use default
   }
 
-  const subscription = resolveSubscriptionClient()
+  const subscription = resolveSubscriptionClient(BATCH_TIMEOUT_MS)
   if (subscription) return runAnalysis(subscription.client, batchSize)
 
   const provider = await getProvider()
