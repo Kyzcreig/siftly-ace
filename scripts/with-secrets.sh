@@ -16,9 +16,9 @@
 #   SIFTLY_TRANSLATE_API_KEY  <- item `cliproxyapi-caller-siftly` field `password` (cliproxyapi caller key)
 #   SIFTLY_EMBED_API_KEY  <- ~/.hermes/secrets/openai-door-caller-siftly.key (embeddings door caller key, not 1Password)
 #
-# OPENAI_API_KEY is NOT exported. Embeddings use the door above. AI search uses the
-# subscription proxy. The other readers (categorize, image analysis, `enrich --caption`) make chat
-# calls, which the door does not serve. Captions take SIFTLY_CAPTION_API_KEY.
+# OPENAI_API_KEY is NOT exported. Embeddings use the door above. AI search, categorize and image
+# analysis use the subscription proxy. `enrich --caption` makes chat calls, which the door does not
+# serve; it takes SIFTLY_CAPTION_API_KEY.
 #
 # vec0 extension path: defaults to ./.local/vec0.dylib if present and not already set,
 # so the real sqlite-vec path is exercised rather than silently demoting to brute-force.
@@ -49,7 +49,7 @@ if [[ ! -x "$OP_CACHED_READ" ]]; then
 fi
 op_read() { "$OP_CACHED_READ" "$1"; }
 
-# Subscription lane: AI search (app/api/search/ai) and LLM translation (lib/translate.ts).
+# Subscription lane: AI search, categorize, image analysis (app/api) and LLM translation (lib/translate.ts).
 # Pin both to the SUBSCRIPTION
 # proxy (cliproxyapi :18812) so foreign-post translation never bills the metered
 # OpenAI key (2026-08-26 leak: gpt-4.1-mini chat calls on the API key — doctrine
@@ -65,7 +65,7 @@ if [[ -n "$SIFTLY_TRANSLATE_API_KEY" ]]; then
   export SIFTLY_TRANSLATE_API_KEY
 else
   export SIFTLY_TRANSLATE=0
-  echo "with-secrets.sh: translation OFF and AI search without the subscription proxy, no caller key from 1Password ($TRANSLATE_KEY_REF)" >&2
+  echo "with-secrets.sh: translation OFF; AI search, categorize and image analysis without the subscription proxy, no caller key from 1Password ($TRANSLATE_KEY_REF)" >&2
   echo "  - run it by hand to see why: $OP_CACHED_READ --fresh $TRANSLATE_KEY_REF >/dev/null" >&2
 fi
 export SIFTLY_TRANSLATE_MODEL="${SIFTLY_TRANSLATE_MODEL:-terra}"
