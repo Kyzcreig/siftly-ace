@@ -11,7 +11,6 @@ export default function CategoryCard({ category }: CategoryCardProps) {
     <Link
       href={`/categories/${category.slug}`}
       className="block bg-zinc-900 border border-zinc-800 rounded-xl p-4 hover:border-zinc-700 transition-all"
-      style={{ borderLeftColor: category.color, borderLeftWidth: '3px' }}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">

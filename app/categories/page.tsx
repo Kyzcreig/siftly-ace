@@ -406,7 +406,6 @@ function CategoryDisplayCard({ category }: CategoryDisplayCardProps) {
   return (
     <div
       className="bg-zinc-900 border border-zinc-800 rounded-2xl hover:border-zinc-700 transition-all duration-200 overflow-hidden group"
-      style={{ borderLeftColor: category.color, borderLeftWidth: '4px' }}
     >
       <div className="p-5">
         <div className="flex items-start justify-between gap-3 mb-2">
@@ -446,7 +445,7 @@ function CategoryDisplayCard({ category }: CategoryDisplayCardProps) {
 
 function SkeletonCard() {
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 h-36 animate-pulse border-l-4 border-l-zinc-700">
+    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 h-36 animate-pulse">
       <div className="flex items-center gap-2 mb-3">
         <div className="w-32 h-4 rounded bg-zinc-800" />
       </div>
