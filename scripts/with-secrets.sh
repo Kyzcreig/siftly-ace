@@ -9,6 +9,12 @@
 #   scripts/with-secrets.sh npm run embed -- --limit 50
 #   scripts/with-secrets.sh npx tsx scripts/embed.ts --limit 5 --force
 #   scripts/with-secrets.sh npm run test:e2e
+#   scripts/with-secrets.sh --node <script.js> [args...]    # long-running servers, see below
+#
+# --node runs node with the secrets handed over a pipe (node --env-file) instead of in its
+# environment. An exported secret stays readable for the life of the process: node rewrites its
+# title, and macOS `pgrep -fl` then prints the start of the environment after it. That showed
+# SIFTLY_TRANSLATE_API_KEY next to `npm run start` (t_4e10d00a).
 #
 # Requires ~/.hermes/scripts/op-cached-read (the fleet's 1Password reader).
 #
@@ -26,6 +32,12 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
+
+NODE_MODE=0
+if [[ "${1:-}" == "--node" ]]; then
+  NODE_MODE=1
+  shift
+fi
 
 if [[ $# -eq 0 ]]; then
   echo "with-secrets.sh: no command given" >&2
@@ -109,5 +121,22 @@ fi
 
 # Confirm presence by length only — never echo the secret.
 echo "with-secrets.sh: SIFTLY_EMBED_API_KEY loaded (len=${#SIFTLY_EMBED_API_KEY}); vec0=${SIFTLY_SQLITE_VEC_EXTENSION_PATH:-<unset>}" >&2
+
+if [[ "$NODE_MODE" -eq 1 ]]; then
+  env_lines=""
+  for name in SIFTLY_TRANSLATE_API_KEY SIFTLY_EMBED_API_KEY X_OAUTH_CLIENT_ID X_OAUTH_CLIENT_SECRET; do
+    value="${!name:-}"
+    unset "$name"
+    [[ -n "$value" ]] || continue
+    # Single quotes are literal in a node env file; a value holding one, or a newline, would be cut.
+    if [[ "$value" == *"'"* || "$value" == *$'\n'* ]]; then
+      echo "with-secrets.sh: $name holds a quote or newline, cannot pass it to node" >&2
+      exit 1
+    fi
+    env_lines+="$name='$value'"$'\n'
+  done
+  exec 3< <(printf '%s' "$env_lines")
+  exec node --env-file=/dev/fd/3 "$@"
+fi
 
 exec "$@"

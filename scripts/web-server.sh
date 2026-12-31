@@ -57,4 +57,5 @@ else
 fi
 
 echo "[$(timestamp)] starting Next production server on 0.0.0.0:3000"
-exec "$REPO_ROOT/scripts/with-secrets.sh" npm run start -- -p 3000 -H 0.0.0.0
+# --node, not `npm run start`: keeps the secrets out of what a process listing can show.
+exec "$REPO_ROOT/scripts/with-secrets.sh" --node node_modules/next/dist/bin/next start -p 3000 -H 0.0.0.0
