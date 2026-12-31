@@ -3,7 +3,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import Link from 'next/link'
 import { Upload, CheckCircle, ChevronRight, Loader2, Copy, Check, ExternalLink, Sparkles, Eye, Tag, Brain, Layers, StopCircle, RefreshCw, AlertCircle, User, LogOut } from 'lucide-react'
-import { Notice, NoticeBadge } from '@/components/notice'
 import * as Progress from '@radix-ui/react-progress'
 
 type Step = 1 | 2 | 3
@@ -767,13 +766,16 @@ function LiveImportTab({ onSynced }: { onSynced: (result: ImportResult) => void 
 
       {/* Not configured */}
       {!status?.configured && (
-        <Notice tone="warn" icon={<AlertCircle size={12} />}>
-          <p>X OAuth not configured</p>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Add your X OAuth Client ID (and optionally Client Secret) in{' '}
-            <Link href="/settings" className="text-indigo-400 hover:underline">Settings</Link>
-          </p>
-        </Notice>
+        <div className="flex items-center gap-3 p-3.5 rounded-xl bg-amber-500/8 border border-amber-500/20">
+          <AlertCircle size={15} className="text-amber-400 shrink-0" />
+          <div>
+            <p className="text-sm text-amber-300">X OAuth not configured</p>
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Add your X OAuth Client ID (and optionally Client Secret) in{' '}
+              <Link href="/settings" className="text-indigo-400 hover:underline">Settings</Link>
+            </p>
+          </div>
+        </div>
       )}
 
       {/* Configured but not connected */}
@@ -800,33 +802,34 @@ function LiveImportTab({ onSynced }: { onSynced: (result: ImportResult) => void 
       {/* Connected */}
       {status?.connected && (
         <>
-          <Notice
-            tone="good"
-            icon={<CheckCircle size={12} />}
-            action={
-              <button
-                onClick={handleDisconnect}
-                disabled={disconnecting}
-                className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                title="Disconnect X account"
-              >
-                {disconnecting ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />}
-              </button>
-            }
-          >
-            <span>Connected to X</span>
-            {status.user?.username && (
-              <span className="text-xs text-zinc-500 ml-2">
-                <User size={11} className="inline -mt-0.5 mr-0.5" />
-                @{status.user.username}
-              </span>
-            )}
-          </Notice>
+          <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-500/8 border border-emerald-500/20">
+            <div className="flex items-center gap-2.5">
+              <CheckCircle size={15} className="text-emerald-400 shrink-0" />
+              <div>
+                <span className="text-sm text-emerald-300">Connected to X</span>
+                {status.user?.username && (
+                  <span className="text-xs text-zinc-500 ml-2">
+                    <User size={11} className="inline -mt-0.5 mr-0.5" />
+                    @{status.user.username}
+                  </span>
+                )}
+              </div>
+            </div>
+            <button
+              onClick={handleDisconnect}
+              disabled={disconnecting}
+              className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+              title="Disconnect X account"
+            >
+              {disconnecting ? <Loader2 size={14} className="animate-spin" /> : <LogOut size={14} />}
+            </button>
+          </div>
 
           {status.tokenExpired && (
-            <Notice tone="warn" icon={<AlertCircle size={12} />}>
-              <p className="text-xs leading-5">Token expired. Siftly will try to auto-refresh, or you can reconnect.</p>
-            </Notice>
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-500/8 border border-amber-500/20">
+              <AlertCircle size={14} className="text-amber-400 shrink-0" />
+              <p className="text-xs text-amber-300">Token expired. Siftly will try to auto-refresh, or you can reconnect.</p>
+            </div>
           )}
 
           <button
@@ -850,9 +853,9 @@ function LiveImportTab({ onSynced }: { onSynced: (result: ImportResult) => void 
       )}
 
       {error && (
-        <Notice tone="bad" icon={<AlertCircle size={12} />}>
+        <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
           {error}
-        </Notice>
+        </p>
       )}
     </div>
   )
@@ -1118,9 +1121,9 @@ function CategorizeStep({ importedCount, force = false }: { importedCount: numbe
           </button>
 
           {status?.lastError && (
-            <Notice tone="warn" icon="⚠">
-              <p className="text-xs leading-5">{status.lastError}</p>
-            </Notice>
+            <p className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+              ⚠ {status.lastError}
+            </p>
           )}
 
           {/* Progress bar during categorize/parallel stage */}
@@ -1232,10 +1235,10 @@ function UncategorizedBanner({ onCategorize, onReprocess }: { onCategorize: () =
   return (
     <div className="space-y-3 mb-6">
       {uncategorized != null && uncategorized > 0 && (
-        <div className="flex items-center justify-between gap-4 px-4 py-3.5 rounded-xl bg-zinc-800/60 border border-zinc-700">
+        <div className="flex items-center justify-between gap-4 px-4 py-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/25">
           <div className="flex items-center gap-2.5 min-w-0">
-            <NoticeBadge tone="info"><Sparkles size={12} /></NoticeBadge>
-            <p className="text-sm text-zinc-200">
+            <Sparkles size={15} className="text-indigo-400 shrink-0" />
+            <p className="text-sm text-indigo-300">
               <span className="font-semibold">{uncategorized.toLocaleString()}</span> bookmarks not yet processed
             </p>
           </div>
@@ -1343,9 +1346,9 @@ export default function ImportPage() {
       {step === 1 && <UncategorizedBanner onCategorize={() => setStep(3)} onReprocess={() => { setForceReprocess(true); setStep(3) }} />}
 
       {importError && (
-        <Notice tone="bad" icon={<AlertCircle size={12} />} className="mb-4">
+        <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2 mb-4">
           Import failed: {importError}
-        </Notice>
+        </p>
       )}
 
       <StepIndicator current={step} />
