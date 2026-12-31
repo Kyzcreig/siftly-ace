@@ -25,6 +25,7 @@ import {
   Folder,
   FolderOpen,
 } from 'lucide-react'
+import { Notice, NoticeBadge } from '@/components/notice'
 
 const ANTHROPIC_MODELS = [
   { value: 'claude-haiku-5-5', label: 'Haiku 5.5', description: 'Fast & Cheap' },
@@ -54,16 +55,13 @@ interface Toast {
 
 function ToastAlert({ toast }: { toast: Toast }) {
   return (
-    <div
-      className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium border ${
-        toast.type === 'success'
-          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-          : 'bg-red-500/10 text-red-400 border-red-500/20'
-      }`}
+    <Notice
+      tone={toast.type === 'success' ? 'good' : 'bad'}
+      icon={toast.type === 'success' ? <Check size={12} /> : <AlertCircle size={12} />}
+      className="font-medium"
     >
-      {toast.type === 'success' ? <Check size={15} className="shrink-0" /> : <AlertCircle size={15} className="shrink-0" />}
       {toast.message}
-    </div>
+    </Notice>
   )
 }
 
@@ -406,31 +404,25 @@ function ClaudeCliStatusBox() {
       ? status.subscriptionType.charAt(0).toUpperCase() + status.subscriptionType.slice(1)
       : 'CLI'
     return (
-      <div className="flex gap-3 p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 mb-5">
-        <Check size={15} className="text-emerald-400 shrink-0 mt-0.5" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-emerald-300">
-            Claude CLI detected — no API key needed
-          </p>
-          <p className="text-xs text-zinc-500 mt-0.5 leading-relaxed">
-            Signed in as <span className="text-zinc-300">{tier}</span> via Claude Code. Siftly will use your subscription automatically. An API key below will take priority if set.
-          </p>
-        </div>
-      </div>
+      <Notice tone="good" icon={<Check size={12} />} className="mb-5">
+        <p className="text-sm font-medium text-zinc-200">
+          Claude CLI detected — no API key needed
+        </p>
+        <p className="text-xs text-zinc-500 mt-0.5 leading-relaxed">
+          Signed in as <span className="text-zinc-300">{tier}</span> via Claude Code. Siftly will use your subscription automatically. An API key below will take priority if set.
+        </p>
+      </Notice>
     )
   }
 
   if (status.available && status.expired) {
     return (
-      <div className="flex gap-3 p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/20 mb-5">
-        <AlertCircle size={15} className="text-amber-400 shrink-0 mt-0.5" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-amber-300">Claude CLI session expired</p>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Run <span className="font-mono text-zinc-300">claude</span> in your terminal to refresh the session, then reload this page.
-          </p>
-        </div>
-      </div>
+      <Notice tone="warn" icon={<AlertCircle size={12} />} className="mb-5">
+        <p className="text-sm font-medium text-zinc-200">Claude CLI session expired</p>
+        <p className="text-xs text-zinc-500 mt-0.5">
+          Run <span className="font-mono text-zinc-300">claude</span> in your terminal to refresh the session, then reload this page.
+        </p>
+      </Notice>
     )
   }
 
@@ -465,49 +457,40 @@ function CodexCliStatusBox() {
       : 'CLI'
     const isChatGPT = status.authMode === 'chatgpt'
     return (
-      <div className="flex gap-3 p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/20 mb-5">
-        <Check size={15} className="text-emerald-400 shrink-0 mt-0.5" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-emerald-300">
-            Codex CLI detected{isChatGPT ? ' (ChatGPT login)' : ' — no API key needed'}
-          </p>
-          <p className="text-xs text-zinc-500 mt-0.5 leading-relaxed">
-            {isChatGPT ? (
-              <>Signed in as <span className="text-zinc-300">{tier}</span> via ChatGPT. AI features will use Codex CLI to proxy requests. An API key below will take priority if set.</>
-            ) : (
-              <>Signed in as <span className="text-zinc-300">{tier}</span> via Codex CLI. Siftly will use your credentials automatically. An API key below will take priority if set.</>
-            )}
-          </p>
-        </div>
-      </div>
+      <Notice tone="good" icon={<Check size={12} />} className="mb-5">
+        <p className="text-sm font-medium text-zinc-200">
+          Codex CLI detected{isChatGPT ? ' (ChatGPT login)' : ' — no API key needed'}
+        </p>
+        <p className="text-xs text-zinc-500 mt-0.5 leading-relaxed">
+          {isChatGPT ? (
+            <>Signed in as <span className="text-zinc-300">{tier}</span> via ChatGPT. AI features will use Codex CLI to proxy requests. An API key below will take priority if set.</>
+          ) : (
+            <>Signed in as <span className="text-zinc-300">{tier}</span> via Codex CLI. Siftly will use your credentials automatically. An API key below will take priority if set.</>
+          )}
+        </p>
+      </Notice>
     )
   }
 
   if (status.hasCredentials && status.expired) {
     return (
-      <div className="flex gap-3 p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/20 mb-5">
-        <AlertCircle size={15} className="text-amber-400 shrink-0 mt-0.5" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-amber-300">Codex CLI session expired</p>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Run <span className="font-mono text-zinc-300">codex</span> in your terminal to refresh, then reload this page.
-          </p>
-        </div>
-      </div>
+      <Notice tone="warn" icon={<AlertCircle size={12} />} className="mb-5">
+        <p className="text-sm font-medium text-zinc-200">Codex CLI session expired</p>
+        <p className="text-xs text-zinc-500 mt-0.5">
+          Run <span className="font-mono text-zinc-300">codex</span> in your terminal to refresh, then reload this page.
+        </p>
+      </Notice>
     )
   }
 
   if (status.hasCredentials && !status.available) {
     return (
-      <div className="flex gap-3 p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/20 mb-5">
-        <AlertCircle size={15} className="text-amber-400 shrink-0 mt-0.5" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-amber-300">Codex credentials found but CLI not available</p>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Found saved credentials but the <span className="font-mono text-zinc-300">codex</span> binary is not responding. Install or reinstall Codex CLI, or paste your OpenAI API key below.
-          </p>
-        </div>
-      </div>
+      <Notice tone="warn" icon={<AlertCircle size={12} />} className="mb-5">
+        <p className="text-sm font-medium text-zinc-200">Codex credentials found but CLI not available</p>
+        <p className="text-xs text-zinc-500 mt-0.5">
+          Found saved credentials but the <span className="font-mono text-zinc-300">codex</span> binary is not responding. Install or reinstall Codex CLI, or paste your OpenAI API key below.
+        </p>
+      </Notice>
     )
   }
 
@@ -1016,7 +999,7 @@ function DangerZoneSection({ onToast }: { onToast: (t: Toast) => void }) {
       description="Irreversible actions that affect all your data."
       variant="danger"
     >
-      <div className="flex items-center justify-between p-4 rounded-xl bg-red-900/20 border border-red-800/40">
+      <div className="flex items-center justify-between p-4 rounded-xl bg-zinc-800/60 border border-zinc-700">
         <div>
           <p className="text-sm font-medium text-zinc-300">Clear all bookmarks</p>
           <p className="text-xs text-zinc-500 mt-0.5">Permanently delete all imported bookmarks</p>
@@ -1099,24 +1082,24 @@ function AboutSection() {
         </a>
 
         {/* Donate */}
-        <div className="flex-1 px-4 py-3 rounded-xl bg-amber-500/8 border border-amber-500/20">
+        <div className="flex-1 px-4 py-3 rounded-xl bg-zinc-800/50 border border-zinc-700/50">
           <div className="flex items-center gap-2 mb-2">
-            <Coffee size={13} className="text-amber-400 shrink-0" />
-            <span className="text-xs font-semibold text-amber-300">Support development</span>
+            <NoticeBadge tone="warn"><Coffee size={12} /></NoticeBadge>
+            <span className="text-xs font-semibold text-zinc-200">Support development</span>
           </div>
           <p className="text-[11px] text-zinc-500 mb-2.5 leading-relaxed">
             If Siftly saves you time, consider leaving a tip
           </p>
           <button
             onClick={copyAddress}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-zinc-900/60 border border-amber-500/20 hover:border-amber-500/50 hover:bg-zinc-900 transition-all group"
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-zinc-900/60 border border-zinc-700/50 hover:border-zinc-600 hover:bg-zinc-900 transition-all group"
           >
             <span className="text-[10px] font-mono text-zinc-400 group-hover:text-zinc-200 transition-colors truncate">
               {DONATION_ADDRESS}
             </span>
             {copied
               ? <Check size={13} className="text-emerald-400 shrink-0" />
-              : <Copy size={13} className="text-zinc-600 group-hover:text-amber-400 transition-colors shrink-0" />
+              : <Copy size={13} className="text-zinc-600 group-hover:text-zinc-400 transition-colors shrink-0" />
             }
           </button>
           {copied && (
@@ -1208,29 +1191,30 @@ function XOAuthSection({ onToast }: { onToast: (t: Toast) => void }) {
       <div className="space-y-4">
         {savedId ? (
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-500/8 border border-emerald-500/20">
-              <div className="flex items-center gap-2.5">
-                <Check size={15} className="text-emerald-400 shrink-0" />
-                <div className="text-sm">
-                  <span className="text-emerald-300">Client ID: </span>
-                  <span className="text-zinc-400 font-mono text-xs">{savedId}</span>
-                  {savedSecret && (
-                    <>
-                      <span className="text-zinc-600 mx-2">·</span>
-                      <span className="text-emerald-300">Secret: </span>
-                      <span className="text-zinc-400 font-mono text-xs">{savedSecret}</span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <button
-                onClick={handleRemove}
-                className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                title="Remove X OAuth credentials"
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
+            <Notice
+              tone="good"
+              icon={<Check size={12} />}
+              action={
+                <button
+                  onClick={handleRemove}
+                  className="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                  title="Remove X OAuth credentials"
+                >
+                  <Trash2 size={14} />
+                </button>
+              }
+            >
+              <span>Client ID: </span>
+              <span className="text-zinc-400 font-mono text-xs">{savedId}</span>
+              {savedSecret && (
+                <>
+                  <span className="text-zinc-600 mx-2">·</span>
+                  <wbr />
+                  <span>Secret: </span>
+                  <span className="text-zinc-400 font-mono text-xs">{savedSecret}</span>
+                </>
+              )}
+            </Notice>
           </div>
         ) : (
           <div className="space-y-3">

@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Sparkles, Search, Loader2, BookMarked, AlertCircle, ImageIcon } from 'lucide-react'
 import BookmarkCard from '@/components/bookmark-card'
+import { Notice } from '@/components/notice'
 import type { BookmarkWithMedia } from '@/lib/types'
 
 // Extends BookmarkWithMedia with AI-specific fields returned by the search API
@@ -248,9 +249,9 @@ export default function AISearchPage() {
 
       {/* Error state */}
       {error && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm mb-6">
-          <AlertCircle size={15} /> {error}
-        </div>
+        <Notice tone="bad" icon={<AlertCircle size={12} />} className="mb-6">
+          {error}
+        </Notice>
       )}
 
       {/* Empty state */}
