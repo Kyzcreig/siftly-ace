@@ -2,9 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Sparkles, Loader2, CheckCircle, ChevronRight, Eye, Tag, Brain, Layers, StopCircle, AlertCircle } from 'lucide-react'
+import { Sparkles, Loader2, CheckCircle, ChevronRight, Eye, Tag, Brain, Layers, StopCircle } from 'lucide-react'
 import * as Progress from '@radix-ui/react-progress'
-import { Notice } from '@/components/notice'
 
 type Stage = 'vision' | 'entities' | 'enrichment' | 'categorize' | 'parallel' | null
 
@@ -150,9 +149,9 @@ export default function CategorizePage() {
         {!running && !done && (
           <>
             {error && (
-              <Notice tone="bad" icon={<AlertCircle size={12} />}>
+              <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
                 {error}
-              </Notice>
+              </p>
             )}
             <p className="text-sm text-zinc-400 leading-relaxed">
               Analyzes images for text and context, mines tweet entities for free, generates
@@ -231,9 +230,9 @@ export default function CategorizePage() {
 
             {/* Last error warning */}
             {status?.lastError && (
-              <Notice tone="warn" icon="⚠">
-                <p className="text-xs leading-5">{status.lastError}</p>
-              </Notice>
+              <p className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+                ⚠ {status.lastError}
+              </p>
             )}
 
             {/* Overall progress bar */}
@@ -270,9 +269,9 @@ export default function CategorizePage() {
               )}
             </div>
             {status?.error && (
-              <Notice tone="bad" icon={<AlertCircle size={12} />} className="w-full">
+              <p className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-left w-full">
                 {status.error}
-              </Notice>
+              </p>
             )}
             <div className="flex gap-3">
               <Link

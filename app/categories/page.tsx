@@ -1,10 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, Tag, X, ArrowRight, Folder, Bookmark, Sparkles, Loader2, Check, AlertCircle } from 'lucide-react'
+import { Plus, Tag, X, ArrowRight, Folder, Bookmark, Sparkles, Loader2, Check } from 'lucide-react'
 import * as Dialog from '@radix-ui/react-dialog'
 import Link from 'next/link'
-import { Notice } from '@/components/notice'
 import type { Category } from '@/lib/types'
 
 const PRESET_COLORS = [
@@ -139,9 +138,10 @@ function AddCategoryModal({ open, onClose, onAdd }: AddCategoryModalProps) {
             </div>
 
             {error && (
-              <Notice tone="bad" icon={<X size={12} />}>
+              <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+                <X size={14} className="shrink-0" />
                 {error}
-              </Notice>
+              </div>
             )}
 
             <div className="flex gap-3 pt-1">
@@ -297,12 +297,12 @@ function AIAssistantModal({ open, onClose, onCategoriesCreated }: AIAssistantMod
             )}
 
             {!loading && error && (
-              <Notice tone="bad" icon={<AlertCircle size={12} />} className="mb-4">
-                <p>{error}</p>
-                <button onClick={fetchSuggestions} className="mt-2 text-sm text-indigo-400 hover:text-indigo-300 underline">
+              <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-4">
+                <p className="text-red-400 text-sm">{error}</p>
+                <button onClick={fetchSuggestions} className="mt-2 text-sm text-red-400 hover:text-red-300 underline">
                   Try again
                 </button>
-              </Notice>
+              </div>
             )}
 
             {!loading && !error && suggestions.length === 0 && (
@@ -406,6 +406,7 @@ function CategoryDisplayCard({ category }: CategoryDisplayCardProps) {
   return (
     <div
       className="bg-zinc-900 border border-zinc-800 rounded-2xl hover:border-zinc-700 transition-all duration-200 overflow-hidden group"
+      style={{ borderLeftColor: category.color, borderLeftWidth: '4px' }}
     >
       <div className="p-5">
         <div className="flex items-start justify-between gap-3 mb-2">
@@ -445,7 +446,7 @@ function CategoryDisplayCard({ category }: CategoryDisplayCardProps) {
 
 function SkeletonCard() {
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 h-36 animate-pulse">
+    <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 h-36 animate-pulse border-l-4 border-l-zinc-700">
       <div className="flex items-center gap-2 mb-3">
         <div className="w-32 h-4 rounded bg-zinc-800" />
       </div>
@@ -491,7 +492,7 @@ export default function CategoriesPage() {
     <div className="p-6 md:p-8 max-w-7xl mx-auto">
 
       {/* Page Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
+      <div className="flex items-start justify-between mb-8">
         <div>
           <p className="text-xs text-zinc-500 uppercase tracking-widest font-medium mb-1">Organization</p>
           <div className="flex items-center gap-3">
