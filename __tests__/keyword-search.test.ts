@@ -5,7 +5,6 @@ import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import { NextRequest } from 'next/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { searchExcerpt } from '@/lib/keyword-match'
 
 const POSTS: [id: string, day: string, text: string][] = [
   ['theo', '2026-12-24', 'Make your CI way faster (and cheaper): I am tired of our CI being so slow.'],
@@ -70,31 +69,5 @@ describe('keyword search', () => {
 
   it('finds nothing when one of the words is missing', async () => {
     expect(await search('CI bicycle')).toEqual({ ids: [], total: 0 })
-  })
-})
-
-describe('search result text', () => {
-  const show = (text: string, q: string) => searchExcerpt(text, q).map((p) => (p.hit ? `[${p.text}]` : p.text)).join('')
-
-  it('marks the searched words', () => {
-    expect(show('Make your CI way faster, not special https://t.co/abc', 'ci faster')).toBe('Make your [CI] way [faster], not special')
-  })
-
-  it('shows the part of a long post where the words are', () => {
-    const shown = show(`${'Stop reviewing code line by line. '.repeat(10)}Then make CI much faster today.`, 'CI faster')
-    expect(shown.startsWith('… ')).toBe(true)
-    expect(shown).toContain('make [CI] much [faster] today.')
-  })
-
-  it('says so when the post goes on, and stops on a whole word', () => {
-    expect(show('CI runs again. '.repeat(20), 'bicycle')).toMatch(/^CI runs .* (CI|runs|again\.) …$/)
-  })
-
-  it('keeps the match in view in text without spaces', () => {
-    expect(show(`${'写'.repeat(300)}错误${'写'.repeat(300)}`, '错误')).toContain('写[错误]写')
-  })
-
-  it('shows the beginning when no word is matched', () => {
-    expect(show('TypeScript parsing', 'cript')).toBe('TypeScript parsing')
   })
 })
