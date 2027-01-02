@@ -3,8 +3,31 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, X, ArrowRight, Loader2 } from 'lucide-react'
+import { searchExcerpt } from '@/lib/keyword-match'
 import type { BookmarkWithMedia } from '@/lib/types'
 
+/** What a search result says: the part of the post with the searched words in it, and the day it was posted. */
+export function ResultText({ bookmark, query }: { bookmark: BookmarkWithMedia; query: string }) {
+  const parts = searchExcerpt(bookmark.text, query)
+  return (
+    <div className="flex-1 min-w-0">
+      <p className="text-sm text-zinc-200 line-clamp-2 leading-snug wrap-anywhere">
+        {parts.length === 0 && 'No text'}
+        {parts.map((part, i) => part.hit
+          ? <mark key={i} className="bg-transparent text-indigo-400 font-semibold">{part.text}</mark>
+          : part.text)}
+      </p>
+      <p className="text-xs text-zinc-500 mt-0.5 truncate">
+        {bookmark.tweetCreatedAt && (
+          <span className="mr-2">
+            {new Date(bookmark.tweetCreatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+          </span>
+        )}
+        {bookmark.categories[0]?.name ?? 'Uncategorized'}
+      </p>
+    </div>
+  )
+}
 
 export default function CommandPalette() {
   const [open, setOpen] = useState(false)
@@ -161,20 +184,7 @@ export default function CommandPalette() {
                         )}
                       </div>
 
-                      {/* Text */}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-zinc-200 truncate leading-snug">
-                          {b.text.slice(0, 100) || 'No text'}
-                        </p>
-                        <p className="text-xs text-zinc-500 mt-0.5 truncate">
-                          {b.categories[0]?.name ?? 'Uncategorized'}
-                          {b.tweetCreatedAt && (
-                            <span className="ml-2 opacity-60">
-                              {new Date(b.tweetCreatedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
-                            </span>
-                          )}
-                        </p>
-                      </div>
+                      <ResultText bookmark={b} query={query} />
 
                       <ArrowRight size={12} className={`shrink-0 transition-opacity ${isSelected ? 'text-indigo-400 opacity-100' : 'opacity-0'}`} />
                     </button>

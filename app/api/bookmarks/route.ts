@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import prisma from '@/lib/db'
+import { matchesAllWords, searchWords } from '@/lib/keyword-match'
 
 const DEFAULT_PAGE = 1
 const DEFAULT_LIMIT = 24
@@ -50,8 +51,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     where.source = source
   }
 
-  if (q) {
-    where.text = { contains: q }
+  const words = searchWords(q)
+  if (words.length > 0) {
+    where.AND = words.map((word) => ({ text: { contains: word } }))
   }
 
   if (uncategorized) {
@@ -70,13 +72,24 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
   }
 
+  const orderBy = [{ tweetCreatedAt: orderDir }, { importedAt: orderDir }] as const
+
   try {
+    // SQLite can only say "contains these letters"; keep the posts where they are words. When none are
+    // (half a word typed, or the middle of one), the letters decide, as they did before.
+    let wordMatches: string[] = []
+    if (words.length > 0) {
+      const candidates = await prisma.bookmark.findMany({ where, orderBy: [...orderBy], select: { id: true, text: true } })
+      wordMatches = candidates.filter((b) => matchesAllWords(b.text, words)).map((b) => b.id)
+    }
+    const byWord = wordMatches.length > 0
+
     const [bookmarks, total] = await Promise.all([
       prisma.bookmark.findMany({
-        where,
-        skip,
+        where: byWord ? { id: { in: wordMatches.slice(skip, skip + limit) } } : where,
+        skip: byWord ? 0 : skip,
         take: limit,
-        orderBy: [{ tweetCreatedAt: orderDir }, { importedAt: orderDir }],
+        orderBy: [...orderBy],
         include: {
           mediaItems: true,
           categories: {
@@ -93,7 +106,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           },
         },
       }),
-      prisma.bookmark.count({ where }),
+      byWord ? wordMatches.length : prisma.bookmark.count({ where }),
     ])
 
     const formatted = bookmarks.map((bookmark) => ({
