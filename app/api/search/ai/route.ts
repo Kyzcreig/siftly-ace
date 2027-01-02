@@ -4,6 +4,7 @@ import { ftsSearch } from '@/lib/fts'
 import { AIClient, resolveAIClientForProvider, resolveSubscriptionClient } from '@/lib/ai-client'
 import { getActiveModelFor, getProvider } from '@/lib/settings'
 import { extractKeywords } from '@/lib/search-utils'
+import { parseSearchPeriod } from '@/lib/search-period'
 import { getCliAvailability, claudePrompt, modelNameToCliAlias } from '@/lib/claude-cli-auth'
 import { getCodexCliAvailability, codexPrompt } from '@/lib/codex-cli'
 import {
@@ -139,6 +140,11 @@ async function detectIntentCategories(query: string): Promise<string[]> {
   return Array.from(slugs)
 }
 
+/** Calendar day in the server's time zone, as YYYY-MM-DD */
+function dayOf(d: Date): string {
+  return d.toLocaleDateString('en-CA')
+}
+
 /** Build a rich, readable index entry for a bookmark */
 function buildIndexEntry(b: {
   id: string
@@ -146,12 +152,15 @@ function buildIndexEntry(b: {
   text: string
   authorHandle: string
   authorName: string
+  tweetCreatedAt: Date | null
   semanticTags: string | null
   entities: string | null
   mediaItems: { type: string; imageTags: string | null }[]
   categories: { confidence: number; category: { slug: string; name: string } }[]
 }): string {
   const lines: string[] = [`[${b.id}]`]
+
+  if (b.tweetCreatedAt) lines.push(`posted: ${dayOf(b.tweetCreatedAt)}`)
 
   // Text — more generous limit for complex queries
   lines.push(`text: ${b.text.slice(0, 350)}`)
@@ -279,13 +288,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  const categoryFilter = category
-    ? { categories: { some: { category: { slug: category } } } }
-    : {}
+  const period = parseSearchPeriod(query)
+  const scopeFilter = {
+    ...(category ? { categories: { some: { category: { slug: category } } } } : {}),
+    ...(period ? { tweetCreatedAt: { gte: period.from, lt: period.to } } : {}),
+  }
 
   // ── Step 1: Smart candidate selection ─────────────────────────────────────
-  const keywords = extractKeywords(query)
-  const intentSlugs = category ? [] : await detectIntentCategories(query)
+  const keywords = extractKeywords(period?.rest ?? query)
+  const intentSlugs = category ? [] : await detectIntentCategories(period?.rest ?? query)
   const MAX_CANDIDATES = 150 // smaller, richer set beats larger, noisier set
 
   const selectShape = {
@@ -298,8 +309,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     },
   } as const
 
-  // Try FTS5 first (fast, ranked by relevance); fall back to LIKE on error/empty
-  const ftsIds = keywords.length > 0 ? await ftsSearch(keywords) : []
+  // Try FTS5 first (fast, ranked by relevance); fall back to LIKE on error/empty.
+  // Not with a period: FTS5 picks its best 150 of all time, before the dates are applied.
+  const ftsIds = keywords.length > 0 && !period ? await ftsSearch(keywords) : []
   const useFts = ftsIds.length > 0
 
   // Build LIKE-based fallback conditions (used when FTS5 is empty/unavailable)
@@ -315,7 +327,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     keywords.length > 0
       ? prisma.bookmark.findMany({
           where: {
-            ...categoryFilter,
+            ...scopeFilter,
             ...(useFts
               ? { id: { in: ftsIds } }
               : { OR: keywordConditions }),
@@ -330,7 +342,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     intentSlugs.length > 0
       ? prisma.bookmark.findMany({
           where: {
-            ...categoryFilter,
+            ...scopeFilter,
             categories: { some: { category: { slug: { in: intentSlugs } } } },
           },
           orderBy: [{ enrichedAt: 'desc' }, { tweetCreatedAt: 'desc' }],
@@ -351,7 +363,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   let bookmarks = merged
   if (bookmarks.length < 20) {
     const fallback = await prisma.bookmark.findMany({
-      where: categoryFilter,
+      where: scopeFilter,
       orderBy: [{ enrichedAt: 'desc' }, { tweetCreatedAt: 'desc' }],
       take: MAX_CANDIDATES,
       select: selectShape,
@@ -365,7 +377,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   if (bookmarks.length === 0) {
-    return NextResponse.json({ bookmarks: [], explanation: 'No bookmarks found.' })
+    return NextResponse.json({ bookmarks: [], explanation: period ? 'No bookmarks were posted in that time.' : 'No bookmarks found.' })
   }
 
   // ── Step 2: Build rich search index ───────────────────────────────────────
@@ -374,6 +386,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // ── Step 3: Compose a better prompt ───────────────────────────────────────
   const prompt = `You are an expert semantic search engine for a personal Twitter/X bookmark knowledge base. Find bookmarks that genuinely match what the user wants — even when exact words don't appear.
 
+TODAY: ${dayOf(new Date())}
 USER QUERY: "${query}"
 ${category ? `RESTRICTED TO CATEGORY: "${category}"` : ''}
 
@@ -384,9 +397,13 @@ HOW TO SEARCH:
 4. For visual/meme queries: weight media fields heavily (scene, action, ocr text IN the image, vtags)
 5. Indirect signals count: if categories say "finance-crypto(0.9)" and query is about investing → likely relevant
 6. Score generously for semantic neighbors (0.4+), reserve 0.9+ for clear matches
+7. ${period
+    ? 'The time in the query is already handled: every bookmark below was posted in that time. Match the rest of the query'
+    : 'If the query names a time, compare it with each posted date and TODAY'}
 
 BOOKMARK FORMAT:
 [bookmark_id]
+posted: date the tweet was posted, YYYY-MM-DD
 text: tweet text (most direct signal)
 media: type | style | scene | action | mood | meme=template | ocr="text inside image" | objects | vtags=visual tags
 ai_tags: AI-generated search tags (pre-computed, highly reliable)

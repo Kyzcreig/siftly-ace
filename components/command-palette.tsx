@@ -131,9 +131,13 @@ export default function CommandPalette() {
                 <X size={14} />
               </button>
             )}
-            <kbd className="hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-500 text-xs font-mono">
+            <button
+              onClick={() => setOpen(false)}
+              aria-label="Close search"
+              className="hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-500 hover:text-zinc-300 transition-colors text-xs font-mono"
+            >
               esc
-            </kbd>
+            </button>
           </div>
 
           {/* Results */}
