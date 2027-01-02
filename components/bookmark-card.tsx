@@ -797,6 +797,7 @@ function CategoryEditor({ bookmarkId, currentCategoryIds, onSave, onClose }: Cat
 
 /** Icon button on a card: 40 px on a phone, compact beside a mouse. */
 const CARD_ACTION = 'flex items-center justify-center max-md:size-10 md:p-1.5 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-all'
+const ON_HOVER = 'md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
 
 // ── Main card ──────────────────────────────────────────────────────────────────
 
@@ -955,11 +956,11 @@ export default function BookmarkCard({ bookmark, priority = false }: BookmarkCar
             </div>
           </div>
 
-          {/* Actions — on hover; always shown on a phone, which has no hover */}
-          <div className="flex items-center md:gap-0.5 md:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex-shrink-0 md:mt-0.5">
+          {/* Actions — "Open on X" always; the downloads on hover, or always on a phone, which has no hover */}
+          <div className="flex items-center md:gap-0.5 flex-shrink-0 md:mt-0.5">
             <button
               onClick={handleDownloadMarkdown}
-              className={CARD_ACTION}
+              className={`${CARD_ACTION} ${ON_HOVER}`}
               title="Download as Markdown"
             >
               <FileText size={13} />
@@ -967,7 +968,7 @@ export default function BookmarkCard({ bookmark, priority = false }: BookmarkCar
             {isDownloadable && (
               <button
                 onClick={handleDownload}
-                className={CARD_ACTION}
+                className={`${CARD_ACTION} ${ON_HOVER}`}
                 title="Download media"
               >
                 <Download size={13} />
@@ -1034,7 +1035,7 @@ export default function BookmarkCard({ bookmark, priority = false }: BookmarkCar
           <div className="ml-auto flex items-center shrink-0 min-h-[1.5rem]">
             <button
               onClick={() => setEditingCategories((v) => !v)}
-              className={`${CARD_ACTION} md:p-1 md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}
+              className={`${CARD_ACTION} md:p-1 ${ON_HOVER}`}
               title="Edit categories"
             >
               <Pencil size={12} />

@@ -211,7 +211,7 @@ function BookmarksPageInner() {
     mediaType: searchParams.get('mediaType') ?? '',
     q: searchParams.get('q') ?? '',
   }))
-  const [searchInput, setSearchInput] = useState('')
+  const [searchInput, setSearchInput] = useState(filters.q)
   const [bookmarks, setBookmarks] = useState<BookmarkWithMedia[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -508,10 +508,15 @@ function BookmarksPageInner() {
   )
 }
 
+/** A new address ("See all results" while already on this page) starts the page over with its words. */
+function BookmarksPageForUrl() {
+  return <BookmarksPageInner key={useSearchParams().toString()} />
+}
+
 export default function BookmarksPage() {
   return (
     <Suspense>
-      <BookmarksPageInner />
+      <BookmarksPageForUrl />
     </Suspense>
   )
 }

@@ -67,6 +67,7 @@ vi.mock('@/lib/claude-cli-auth', () => ({
 }))
 
 import { POST } from '@/app/api/search/ai/route'
+import { ftsSearch } from '@/lib/fts'
 
 function makeRequest(body: unknown) {
   return new Request('http://localhost/api/search/ai', {
@@ -145,6 +146,34 @@ describe('POST /api/search/ai — F3 hardening (wiring)', () => {
     expect(resolveAIClientForProvider).toHaveBeenCalledWith('openai', expect.anything())
     expect(codexPrompt).not.toHaveBeenCalled()
     expect(claudePrompt).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/search/ai: dates', () => {
+  const promptFor = async (query: string) => {
+    process.env.OPENAI_API_KEY = 'fake-test-key-not-a-secret'
+    expect((await POST(makeRequest({ query }))).status).toBe(200)
+    const [call] = createMessage.mock.calls[0] as unknown as [{ messages: { content: string }[] }]
+    return call.messages[0].content
+  }
+
+  it('tells the model today and the day each post was posted', async () => {
+    const prompt = await promptFor('date test')
+    const today = new Date().toLocaleDateString('en-CA')
+    expect(prompt).toContain(`TODAY: ${today}`)
+    expect(prompt).toContain(`[bk1]\nposted: ${today}\ntext: `)
+  })
+
+  it('"last month" only looks at posts of last month, and does not search for the words', async () => {
+    await promptFor('agents from last month')
+    const now = new Date()
+    const range = { gte: new Date(now.getFullYear(), now.getMonth() - 1, 1), lt: new Date(now.getFullYear(), now.getMonth(), 1) }
+    const wheres = bookmarkFindMany.mock.calls.map(([a]) => (a as { where: Record<string, unknown> }).where)
+    const searched = wheres.filter((w) => w.id !== 'never')
+    expect(searched).toHaveLength(2)
+    for (const w of searched) expect(w.tweetCreatedAt).toEqual(range)
+    expect(ftsSearch).not.toHaveBeenCalled()
+    expect(JSON.stringify(searched)).not.toMatch(/"(last|month)"/)
   })
 })
 

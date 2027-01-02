@@ -129,6 +129,18 @@ describe('quote tweet unfurl', () => {
   })
 })
 
+describe('card actions', () => {
+  it('always shows the link to the original; the others wait for the mouse on a desktop', () => {
+    const html = renderToStaticMarkup(<BookmarkCard bookmark={bookmark({ rawJson: null, entities: null })} />)
+    const tag = (title: string) => html.match(new RegExp(`<[^>]*title="${title}"[^>]*>`))?.[0]
+    expect(tag('Open on X')).toBeDefined()
+    expect(tag('Open on X')).not.toContain('opacity-0')
+    expect(tag('Download as Markdown')).toContain('md:opacity-0')
+    // No hidden wrapper around the row.
+    expect(html).not.toMatch(/<div[^>]*md:opacity-0/)
+  })
+})
+
 describe('card media thumbnail', () => {
   const photo = (url: string) => bookmark({
     rawJson: null,
