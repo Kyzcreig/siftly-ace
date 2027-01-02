@@ -76,7 +76,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   try {
     // SQLite can only say "contains these letters"; keep the posts where they are words. When none are
-    // (half a word typed, or the middle of one), the letters decide, as they did before.
+    // (half a word typed, or the middle of one), the letters decide.
     let wordMatches: string[] = []
     if (words.length > 0) {
       const candidates = await prisma.bookmark.findMany({ where, orderBy: [...orderBy], select: { id: true, text: true } })

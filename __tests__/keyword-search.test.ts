@@ -86,6 +86,14 @@ describe('search result text', () => {
     expect(shown).toContain('make [CI] much [faster] today.')
   })
 
+  it('says so when the post goes on, and stops on a whole word', () => {
+    expect(show('CI runs again. '.repeat(20), 'bicycle')).toMatch(/^CI runs .* (CI|runs|again\.) …$/)
+  })
+
+  it('keeps the match in view in text without spaces', () => {
+    expect(show(`${'写'.repeat(300)}错误${'写'.repeat(300)}`, '错误')).toContain('写[错误]写')
+  })
+
   it('shows the beginning when no word is matched', () => {
     expect(show('TypeScript parsing', 'cript')).toBe('TypeScript parsing')
   })

@@ -48,9 +48,17 @@ export function searchExcerpt(text: string, query: string): ExcerptPart[] {
       from = hit.start
     }
   }
-  // Start a little before the first match, on a word; a match near the start keeps the post's own beginning.
-  from = from <= LEAD_IN ? 0 : clean.indexOf(' ', from - LEAD_IN) + 1
-  const to = Math.min(clean.length, from + EXCERPT_LENGTH)
+  // Start a little before the first match and end on a whole word, where the text has spaces.
+  // A match near the start keeps the post's own beginning.
+  const first = from
+  from = Math.max(0, first - LEAD_IN)
+  const space = clean.indexOf(' ', from)
+  if (from > 0 && space >= 0 && space < first) from = space + 1
+  let to = Math.min(clean.length, from + EXCERPT_LENGTH)
+  if (to < clean.length) {
+    const lastSpace = clean.lastIndexOf(' ', to)
+    if (lastSpace > first + EXCERPT_LENGTH / 2) to = lastSpace
+  }
 
   const parts: ExcerptPart[] = []
   let at = from
@@ -65,5 +73,6 @@ export function searchExcerpt(text: string, query: string): ExcerptPart[] {
   }
   push(to, false)
   if (from > 0) parts.unshift({ text: '… ', hit: false })
+  if (to < clean.length) parts.push({ text: ' …', hit: false })
   return parts
 }
