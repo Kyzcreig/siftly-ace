@@ -29,7 +29,7 @@ describe('#1 self-maintaining pf profile stage', () => {
   it('buildDailyIngestStages appends profile LAST, soft, with --brief-relevant-only', () => {
     const stages = buildDailyIngestStages()
     const last = stages[stages.length - 1]
-    expect(stages.map((s) => s.name)).toEqual(['ingest', 'enrich', 'embed', 'export', 'profile'])
+    expect(stages.map((s) => s.name)).toEqual(['ingest', 'enrich', 'fts', 'embed', 'export', 'profile'])
     expect(last.name).toBe('profile')
     expect(last.soft).toBe(true)
     expect(last.command).toBe('npx')

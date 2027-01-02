@@ -126,8 +126,8 @@ describe('daily ingest driver', () => {
       runStage,
       sendAlert,
       wallBudgetMs: 10_000,
-      // Override stages to the 4 hard stages: this test asserts the ingest→export
-      // wiring without the soft profile stage (whose provenance assert reads a real
+      // Leave out the profile stage: this test asserts the ingest→export
+      // wiring without it (its provenance assert reads a real
       // on-disk file the no-op mock can't produce). The profile stage is covered by
       // daily-ingest-profile-stage.test.ts.
       stages: buildDailyIngestStages({ ingestMaxPages: 2, pageSize: 100, stageLimit: 500 }).filter((s) => s.name !== 'profile'),
@@ -139,6 +139,7 @@ describe('daily ingest driver', () => {
     expect(observed).toEqual([
       'npx tsx scripts/ingest.ts --incremental --max-pages 2 --page-size 100',
       'npx tsx scripts/enrich.ts --limit 500',
+      'npx tsx scripts/rebuild-fts.ts',
       'npx tsx scripts/embed.ts --limit 500',
       'npx tsx scripts/export-obsidian.ts --limit 500',
     ])
@@ -148,12 +149,12 @@ describe('daily ingest driver', () => {
   it('builds a bounded incremental stage list by default', () => {
     const stages = buildDailyIngestStages()
 
-    expect(stages.map((nextStage) => nextStage.name)).toEqual(['ingest', 'enrich', 'embed', 'export', 'profile'])
+    expect(stages.map((nextStage) => nextStage.name)).toEqual(['ingest', 'enrich', 'fts', 'embed', 'export', 'profile'])
     expect(stages[stages.length - 1]).toMatchObject({ name: 'profile', soft: true, args: ['tsx', 'scripts/profile.ts', '--brief-relevant-only'] })
     expect(stages[0].args).toContain('--incremental')
     expect(stages[0].args).toContain('--max-pages')
     expect(stages[0].args).not.toContain('--confirm')
-    expect(stages[2].args).toContain('--limit')
-    expect(stages[2].args).not.toContain('--confirm-full-backfill')
+    expect(stages[3].args).toContain('--limit')
+    expect(stages[3].args).not.toContain('--confirm-full-backfill')
   })
 })
