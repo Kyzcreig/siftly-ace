@@ -97,7 +97,6 @@ export interface VideoEnrichDb {
     findUnique: (args: { where: { id: string }; select: { imageTags: true } }) => Promise<{ imageTags: string | null } | null>
     update: (args: { where: { id: string }; data: { imageTags: string } }) => Promise<unknown>
   }
-  $executeRawUnsafe?: (query: string, ...values: unknown[]) => Promise<unknown>
 }
 
 export interface VideoQueueRecord {
@@ -1494,16 +1493,6 @@ function releaseVideoLeaseFailed(db: Database.Database, record: LeasedVideoQueue
   })
 }
 
-async function updateTranscriptFtsKeyed(db: VideoEnrichDb, record: LeasedVideoQueueRecord, mergedImageTags: string): Promise<void> {
-  if (!db.$executeRawUnsafe) return
-  try {
-    await db.$executeRawUnsafe('UPDATE bookmark_fts SET image_tags = ? WHERE bookmark_id = ?', mergedImageTags, record.bookmarkId)
-  } catch {
-    // The drain's durable source of truth is MediaItem.imageTags. FTS may not
-    // exist yet; finalizer/rebuildFts will rebuild it. Never INSERT a second FTS row here.
-  }
-}
-
 async function processLeasedVideoRecord(options: DrainVideoQueueOptions, queueDb: Database.Database, record: LeasedVideoQueueRecord, maxAttempts: number, backendUrl?: string): Promise<'existing' | 'transcribed' | 'failed'> {
   const updatedAt = (options.now ?? new Date()).toISOString()
   try {
@@ -1524,7 +1513,6 @@ async function processLeasedVideoRecord(options: DrainVideoQueueOptions, queueDb
       where: { id: record.mediaItemId },
       data: { imageTags: mergedImageTags },
     })
-    await updateTranscriptFtsKeyed(options.db, record, mergedImageTags)
     releaseVideoLeaseDone(queueDb, record, text.length, updatedAt)
     return 'transcribed'
   } catch (err) {

@@ -50,7 +50,7 @@ async function cmdSearch(args: string[]) {
   const keywords = extractKeywords(query)
   if (keywords.length === 0) die('No searchable keywords in query')
 
-  const ftsIds = await ftsSearch(keywords)
+  const ftsIds = (await ftsSearch(keywords)).slice(0, limit)
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let where: any
@@ -79,6 +79,9 @@ async function cmdSearch(args: string[]) {
       },
     },
   })
+
+  // Best match first: the database returns an id list in its own order
+  if (ftsIds.length > 0) bookmarks.sort((a, b) => ftsIds.indexOf(a.id) - ftsIds.indexOf(b.id))
 
   output({
     query,

@@ -310,8 +310,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   } as const
 
   // Try FTS5 first (fast, ranked by relevance); fall back to LIKE on error/empty.
-  // Not with a period: FTS5 picks its best 150 of all time, before the dates are applied.
-  const ftsIds = keywords.length > 0 && !period ? await ftsSearch(keywords) : []
+  // Not with a period or category: FTS5 picks its best 150 of all posts, before those filters are applied.
+  const ftsIds = keywords.length > 0 && !period && !category ? await ftsSearch(keywords) : []
   const useFts = ftsIds.length > 0
 
   // Build LIKE-based fallback conditions (used when FTS5 is empty/unavailable)

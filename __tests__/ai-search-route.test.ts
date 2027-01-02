@@ -175,6 +175,13 @@ describe('POST /api/search/ai: dates', () => {
     expect(ftsSearch).not.toHaveBeenCalled()
     expect(JSON.stringify(searched)).not.toMatch(/"(last|month)"/)
   })
+
+  it('asks the word index without a category, not inside one: its best 150 are picked before the category applies', async () => {
+    await promptFor('agents')
+    expect(ftsSearch).toHaveBeenCalledTimes(1)
+    await POST(makeRequest({ query: 'agents', category: 'design' }))
+    expect(ftsSearch).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('POST /api/search/ai: subscription proxy', () => {

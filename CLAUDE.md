@@ -52,6 +52,7 @@ npm run siftly -- stats                              # Alternative via npm scrip
 | Task | How |
 |------|-----|
 | Run AI pipeline | `POST /api/categorize` with `{}` body; `GET /api/categorize` for SSE progress |
+| Fill the search index | `npx tsx scripts/rebuild-fts.ts` (the daily import and a categorize run do this too) |
 | Add category | Edit `DEFAULT_CATEGORIES` in `lib/categorizer.ts` — description is passed verbatim to Claude |
 | Add known tool | Append domain to `KNOWN_TOOL_DOMAINS` in `lib/rawjson-extractor.ts` |
 | Test API auth | `POST /api/settings/test` with `{"provider":"anthropic"}` |

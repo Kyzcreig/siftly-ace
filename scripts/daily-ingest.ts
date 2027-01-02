@@ -47,7 +47,7 @@ const INTERRUPT_STREAK_STATE_PATH = resolve(homedir(), '.hermes/state/x-bookmark
 const CRON_ENV_FLAG = 'SIFTLY_DAILY_CRON'
 
 export type DailyIngestSourceName = 'bookmark' | 'like'
-export type DailyIngestStageName = 'ingest' | 'enrich' | 'embed' | 'export' | 'profile'
+export type DailyIngestStageName = 'ingest' | 'enrich' | 'fts' | 'embed' | 'export' | 'profile'
 export type DailyIngestFailureStage = DailyIngestStageName | 'credit-floor' | 'pipeline'
 export type DailyIngestFailureKind = 'credit-floor' | 'stage-failure' | 'timeout'
 
@@ -55,7 +55,7 @@ export interface DailyIngestStageCommand {
   name: DailyIngestStageName
   command: string
   args: string[]
-  // Soft stages (e.g. the pf-profile rebuild) are enhancement-only: a failure is
+  // Soft stages (the search index, the pf-profile rebuild) are enhancement-only: a failure is
   // recorded + alerted but does NOT abort the run or block the load-bearing
   // export/heartbeat. A wall-budget timeout still wins (never soft-swallowed).
   soft?: boolean
@@ -210,6 +210,13 @@ export function buildDailyIngestStages(config: Partial<DailyIngestConfig> = {}):
       name: 'enrich',
       command: 'npx',
       args: ['tsx', 'scripts/enrich.ts', '--limit', String(stageLimit)],
+    },
+    {
+      // AI Search ranks posts with this index. After enrich, which writes the tags it holds.
+      name: 'fts',
+      command: 'npx',
+      args: ['tsx', 'scripts/rebuild-fts.ts'],
+      soft: true,
     },
     {
       name: 'embed',
